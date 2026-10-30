@@ -5,11 +5,25 @@
   <description>만들고, 실험하고, 배운 것을 기록하는 기술 아카이브.</description>
   <language>ko</language>
   <item>
+    <title>2026-43주차 | [독후감] 시대예보: 수고인류의 시간</title>
+    <link>https://euoom.github.io/post/2026-week-43-sugo-reading-reflection/</link>
+    <guid isPermaLink="true">https://euoom.github.io/post/2026-week-43-sugo-reading-reflection/</guid>
+    <pubDate>Sat, 31 Oct 2026 00:00:00 +0900</pubDate>
+    <description>《시대예보: 수고인류의 시간》을 읽으며 AI 시대의 생산과 분배, 지식 전승과 신뢰, 창작의 의미를 돌아보았다.</description>
+  </item>
+  <item>
+    <title>2026-42주차 | AI 채용 시장의 변화 속에서, 내가 원하는 일을 찾아서</title>
+    <link>https://euoom.github.io/post/2026-week-42-ai-hiring-and-systemic-shift/</link>
+    <guid isPermaLink="true">https://euoom.github.io/post/2026-week-42-ai-hiring-and-systemic-shift/</guid>
+    <pubDate>Sat, 24 Oct 2026 00:00:00 +0900</pubDate>
+    <description>신입의 진입 사다리와 채용 시장의 경제적 압박, 개발자에게 요구되는 역량의 변화를 돌아보았다.</description>
+  </item>
+  <item>
     <title>2026-41주차 | AI 에이전트에게 해커톤 제안서 제작을 맡겨봤다</title>
     <link>https://euoom.github.io/post/2026-week-41-agentic-hackathon/</link>
     <guid isPermaLink="true">https://euoom.github.io/post/2026-week-41-agentic-hackathon/</guid>
     <pubDate>Sat, 17 Oct 2026 00:00:00 +0900</pubDate>
-    <description>2026년 41주차(10월 5일~11일). 개발과 자료 조사에 익숙했던 AI 연구원이 에이전트에게 해커톤 제안서 제작을 맡겨본 기록. 제출은 마쳤지만, 완성도까지 스스로 책임지는 풀 에이전트는 아직 아니었다.</description>
+    <description>10월 초부터 제출까지의 기록. 개발과 자료 조사에 익숙했던 AI 연구원이 에이전트에게 해커톤 제안서 제작을 맡겨본 기록. 제출은 마쳤지만, 완성도까지 스스로 책임지는 풀 에이전트는 아직 아니었다.</description>
   </item>
   <item>
     <title>2026-40주차 | Jev를 계기로 돌아본 나의 사업적 시각</title>
