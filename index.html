@@ -22,7 +22,8 @@
     <link rel="stylesheet" href="./styles.css" />
 
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3049332347805104" crossorigin="anonymous"></script>
-    <script defer src="./app.js?v=20261019-1"></script>
+    <script defer src="./calendar.js?v=20261101-1"></script>
+    <script defer src="./app.js?v=20261101-1"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -53,6 +54,8 @@
           </div>
         </div>
 
+        <section id="public-calendar" aria-label="공개 글 달력"></section>
+
         <section class="archive" aria-label="글 목록">
           <div class="section-heading archive-heading">
             <div>
@@ -81,6 +84,13 @@
               <span id="weekly-count" class="post-count"></span>
             </div>
             <div id="weekly-grid" class="posts-list"></div>
+          </section>
+          <section class="archive-group" aria-labelledby="events-title">
+            <div class="section-heading group-heading">
+              <div><p class="eyebrow">EVENTS</p><h3 id="events-title">이벤트</h3></div>
+              <span id="events-count" class="post-count"></span>
+            </div>
+            <div id="events-grid" class="posts-list"></div>
           </section>
           <section class="archive-group" aria-labelledby="notes-title">
             <div class="section-heading group-heading">

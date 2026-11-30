@@ -73,6 +73,47 @@ document.addEventListener("DOMContentLoaded", async () => {
   toggle?.addEventListener("click", () => setTheme(root.dataset.theme === "dark" ? "light" : "dark"));
   initEndnotePreviews();
 
+  document.querySelectorAll('[data-budget-gauge]').forEach(gauge => {
+    const buttons = gauge.querySelectorAll('[data-budget-index]');
+    function select(button) {
+      buttons.forEach(control => {
+        const selected = control.dataset.budgetIndex === button.dataset.budgetIndex;
+        control.classList.toggle('is-selected', selected);
+        control.setAttribute('aria-pressed', String(selected));
+      });
+      gauge.querySelector('[data-budget-label]').textContent = button.dataset.label;
+      gauge.querySelector('[data-budget-hours]').textContent = button.dataset.hours;
+      gauge.querySelector('[data-budget-share]').textContent = `주간 예산의 ${button.dataset.share}%`;
+      gauge.style.setProperty('--selected-color', getComputedStyle(button).getPropertyValue('--liquid-color'));
+    }
+    buttons.forEach(button => {
+      button.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') select(button); });
+      button.addEventListener('focus', () => select(button));
+      button.addEventListener('click', () => select(button));
+    });
+    gauge.querySelector('.budget-controls').addEventListener('keydown', event => {
+      const controls = [...gauge.querySelectorAll('.budget-swatch')];
+      const index = controls.indexOf(document.activeElement);
+      if (index >= 0 && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+        event.preventDefault();
+        controls[(index + (event.key === 'ArrowLeft' ? -1 : 1) + controls.length) % controls.length].focus();
+      }
+    });
+  });
+
+  const archives = document.querySelectorAll('[data-project-archive]');
+  if (archives.length) {
+    try {
+      const response = await fetch('/posts.json', {cache:'no-cache'});
+      if (!response.ok) throw new Error('Could not load public records');
+      const posts = await response.json();
+      archives.forEach(container => window.BlogCalendar.mountProject(container, posts));
+    } catch (error) {
+      archives.forEach(container => { container.textContent = '공개 기록을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.'; });
+      console.error(error);
+    }
+  }
+
   if (window.Prism) Prism.highlightAll();
   if (window.mermaid) {
     mermaid.initialize({ startOnLoad: false, theme: root.dataset.theme === "dark" ? "dark" : "default" });

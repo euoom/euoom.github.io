@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import math
 import os
 import re
 from datetime import date, datetime, timedelta, timezone
@@ -94,6 +95,91 @@ def normalize_url(value) -> str:
     return candidate if parsed.scheme in {"http", "https"} and parsed.netloc else ""
 
 
+def validate_route(route: str) -> str:
+    if not isinstance(route, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*", route):
+        raise ValueError(f"invalid post route: {route!r}")
+    return route
+
+
+PROJECT_ROOT = None
+
+
+def project_metadata(meta: dict, source_dir: Path) -> tuple[str, str]:
+    name = str(meta.get("project_source") or "")
+    if not name:
+        return "기간 미등록", ""
+    if name in {".", ".."} or any(char in name for char in ("/", "\\")):
+        raise ValueError("project_source must be a project filename without directory or extension")
+    project_root = (PROJECT_ROOT or source_dir.parent.parent / "project").resolve()
+    source = (project_root / (name + ".md")).resolve()
+    if source.parent != project_root:
+        raise ValueError("project_source escapes project root")
+    data, _ = parse_frontmatter(source.read_text(encoding="utf-8"))
+    status = str(data.get("상태") or "")
+    period = str(data.get("기간") or "")
+    parts = period.split("~", 1)
+    start = str(data.get("시작일") or parts[0]).strip()
+    end = str(data.get("종료일") or (parts[1] if len(parts) > 1 else "")).strip()
+    if not start:
+        return "기간 미등록", status
+    start = date.fromisoformat(start).strftime("%Y.%m")
+    if end:
+        end = date.fromisoformat(end).strftime("%Y.%m")
+    elif status in {"진행중", "개발중", "운영중", "진행 중"}:
+        end = "진행 중"
+    else:
+        end = "종료일 미등록"
+    return f"{start} ~ {end}", status
+
+
+def normalize_budget(value):
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("weekly_budget must be a mapping")
+    capacity = value.get("capacity")
+    if type(capacity) not in (int, float) or not math.isfinite(capacity) or capacity <= 0:
+        raise ValueError("weekly_budget capacity must be a positive number")
+    items = value.get("items")
+    if not isinstance(items, list) or not items:
+        raise ValueError("weekly_budget requires items")
+    normalized = []
+    labels = set()
+    for item in items:
+        if not isinstance(item, dict):
+            raise ValueError("weekly_budget item must be a mapping")
+        label, hours = item.get("label"), item.get("hours")
+        if not isinstance(label, str) or not label.strip() or label in labels:
+            raise ValueError("weekly_budget labels must be non-empty and unique")
+        if type(hours) not in (int, float) or not math.isfinite(hours) or hours <= 0:
+            raise ValueError("weekly_budget hours must be positive numbers")
+        labels.add(label)
+        normalized.append({"label": label, "hours": hours})
+    if sum(item["hours"] for item in normalized) > capacity + 1e-9:
+        raise ValueError("weekly_budget allocation exceeds capacity")
+    return {"capacity": capacity, "items": sorted(normalized, key=lambda item: -item["hours"])}
+
+
+def budget_gauge(budget):
+    capacity = budget["capacity"]
+    items = budget["items"]
+    total = sum(item["hours"] for item in items)
+    layers, controls, rows = [], [], []
+    for i, item in enumerate(items):
+        label = html.escape(item["label"], quote=True)
+        hours = f'{item["hours"]:g}'
+        share = f'{item["hours"] / capacity * 100:g}'
+        attrs = f'data-budget-index="{i}" data-label="{label}" data-hours="{hours}" data-share="{share}" aria-label="{label}, {hours}시간, 주간 예산의 {share}%" aria-pressed="false"'
+        layers.append(f'<button type="button" class="budget-layer budget-color-{i % 6}" style="height:{share}%" {attrs}><span aria-hidden="true">{hours}h</span></button>')
+        controls.append(f'<button type="button" class="budget-swatch budget-color-{i % 6}" {attrs}><span aria-hidden="true"></span></button>')
+        rows.append(f'<tr><td>{label}</td><td>{hours}시간</td><td>{share}%</td></tr>')
+    ticks = ''.join(f'<span style="bottom:{i * 25}%">{capacity * i / 4:g}<i></i></span>' for i in range(5))
+    table = '<table><thead><tr><th>활동</th><th>주간 배정</th><th>예산 중 비중</th></tr></thead><tbody>' + ''.join(rows) + f'<tr><th>합계</th><td>{total:g}시간</td><td>{total / capacity * 100:g}%</td></tr></tbody></table>'
+    return f'''<section class="budget-gauge" data-budget-gauge aria-label="주간 {capacity:g}시간 배정">
+<div class="budget-visual"><div class="beaker-rim" aria-hidden="true"></div><div class="beaker-glass"><div class="beaker-liquid">{''.join(layers)}</div><div class="beaker-reflection" aria-hidden="true"></div></div><div class="beaker-scale" aria-hidden="true">{ticks}</div></div>
+<div class="budget-info"><p class="budget-eyebrow">WEEKLY BUDGET</p><div class="budget-detail" aria-live="polite" aria-atomic="true"><h3 data-budget-label>주간 시간 예산</h3><p class="budget-value"><strong data-budget-hours>{capacity:g}</strong><span>시간</span></p><p class="budget-share" data-budget-share>{len(items)}개 활동에 {total:g}시간 배정</p></div><div class="budget-controls" aria-label="시간 배분 항목 선택">{''.join(controls)}</div></div></section>{table}'''
+
+
 def build_post(source: Path, source_dir: Path) -> dict:
     meta, body = parse_frontmatter(source.read_text(encoding="utf-8"))
     slug = str(meta.get("slug") or source.stem).strip()
@@ -105,7 +191,59 @@ def build_post(source: Path, source_dir: Path) -> dict:
         if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", part):
             raise ValueError(f"invalid route segment: {part!r}; use lowercase letters, numbers and hyphens")
     route = "/".join((*parent_parts, slug))
+    aliases = meta.get("aliases", [])
+    if not isinstance(aliases, list):
+        raise ValueError("aliases must be a list of previous post routes")
+    aliases = list(dict.fromkeys(validate_route(alias) for alias in aliases))
+    if route in aliases:
+        raise ValueError("aliases must not include the current route")
+    kind = parent_parts[0] if parent_parts else ""
+    entry_kind = str(meta.get("kind") or ("project" if kind == "project" and len(parent_parts) == 1 else "plan" if parent_parts[:2] == ("periodic", "monthly") else "article"))
+    if entry_kind not in {"project", "article", "solution", "plan"}:
+        raise ValueError("kind must be project, article, solution or plan")
+    project_period, project_status = project_metadata(meta, source_dir) if entry_kind == "project" else ("", "")
+    project = "/".join(parent_parts[:2]) if kind == "project" and len(parent_parts) > 1 else ""
+    section = "projects" if entry_kind == "project" else "weekly" if parent_parts[:2] == ("periodic", "weekly") else "events" if kind == "event" else "notes" if kind else ""
+    month = str(meta.get("month") or "")
+    if entry_kind == "plan":
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}", month):
+            raise ValueError("monthly plans require month: YYYY-MM")
+        date.fromisoformat(month + "-01")
+    activity_date = normalize_date(meta.get("activity_date"), date.fromtimestamp(source.stat().st_mtime)) if meta.get("activity_date") else ""
+    if activity_date:
+        activity_date = date.fromisoformat(activity_date).isoformat()
+    attempt = meta.get("attempt", 1)
+    if type(attempt) is not int or attempt < 1:
+        raise ValueError("attempt must be a positive integer")
+    topics = normalize_tags(meta.get("topics"))
+    weeks = meta.get("weeks", [])
+    if not isinstance(weeks, list):
+        raise ValueError("weeks must be a list of ISO week IDs, e.g. 2026-W43")
+    for week in weeks:
+        if not isinstance(week, str) or not re.fullmatch(r"[0-9]{4}-W[0-9]{2}", week):
+            raise ValueError(f"invalid ISO week: {week!r}")
+        date.fromisocalendar(int(week[:4]), int(week[-2:]), 1)
+    weeks = list(dict.fromkeys(weeks))
+    if section == "weekly" and not weeks:
+        raise ValueError("weekly reflections require explicit ISO weeks; date is the publication date, not necessarily the review period")
     return {
+        "weekly_budget": normalize_budget(meta.get("weekly_budget")),
+        "has_plan": entry_kind == "plan" and any(
+            line.strip() and not re.match(r"^\s*(?:#{1,6}(?:\s|$)|[-*+]\s*(?:\[ \])?\s*$)", line)
+            for line in re.sub(r"<!--.*?-->", "", body, flags=re.DOTALL).splitlines()
+        ),
+        "month": month,
+        "weeks": weeks,
+        "kind": entry_kind,
+        "project_period": project_period,
+        "project_status": project_status,
+        "project": project,
+        "activity_date": activity_date,
+        "question_id": str(meta.get("question_id") or ""),
+        "attempt": attempt,
+        "topics": topics,
+        "aliases": aliases,
+        "section": section,
         "slug": slug,
         "route": route,
         "title": str(meta.get("title") or slug.replace("-", " ").title()).strip(),
@@ -193,7 +331,17 @@ def post_page(post: dict) -> str:
     if post["project_url"]:
         url = html.escape(post["project_url"], quote=True)
         project = f'<a class="project-link" href="{url}" target="_blank" rel="noopener noreferrer">Open project ↗</a>'
+    date_meta = f'<time datetime="{html.escape(post["date"])}">{html.escape(post["date"])}</time>'
+    if post.get("kind") == "project":
+        date_meta = f'<span class="project-period">{html.escape(post["project_period"])}</span>'
+        if post.get("project_status"):
+            date_meta += f'<span class="project-status">{html.escape(post["project_status"])}</span>'
     body = render_markdown(post["content"])
+    if post.get("weekly_budget"):
+        body = body.replace('<p>[weekly-budget]</p>', budget_gauge(post["weekly_budget"]))
+    if post.get("kind") == "project":
+        body = body.replace('<p>[project-archive]</p>', f'<section data-project-archive="{html.escape(post["route"], quote=True)}" aria-label="프로젝트 공개 학습 기록"><p>공개 기록을 불러오는 중입니다.</p></section>')
+
     return f'''<!doctype html>
 <html lang="ko" data-theme="dark">
 <head>
@@ -219,15 +367,31 @@ def post_page(post: dict) -> str:
   <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script defer src="/calendar.js?v=20261101-1"></script>
   <script defer src="/post.js?v=20261130-1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
   <header class="site-header"><div class="shell header-inner"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">e.</span><span>euoom</span></a><nav class="site-nav" aria-label="주요 메뉴"><a href="/" class="nav-link">블로그</a><a href="https://github.com/euoom" class="nav-link" target="_blank" rel="noopener noreferrer">GitHub</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="테마 변경">☀</button></nav></div></header>
-  <main id="main" class="shell"><section class="post-detail active"><a class="back-link" href="/">← 블로그로 돌아가기</a><article><header><p class="article-kicker">{html.escape(post['icon'])} · {tags}</p><h1 class="article-title">{title}</h1>{f'<p class="article-summary">{summary}</p>' if post['summary'] else ''}<div class="article-meta"><time datetime="{html.escape(post['date'])}">{html.escape(post['date'])}</time>{project}</div></header><div class="markdown-body">{body}</div></article></section></main>
+  <main id="main" class="shell"><section class="post-detail active"><a class="back-link" href="/">← 블로그로 돌아가기</a><article><header><p class="article-kicker">{html.escape(post['icon'])} · {tags}</p><h1 class="article-title">{title}</h1>{f'<p class="article-summary">{summary}</p>' if post['summary'] else ''}<div class="article-meta">{date_meta}{project}</div></header><div class="markdown-body">{body}</div></article></section></main>
   <footer class="site-footer"><div class="shell footer-inner"><p>© {date.today().year} euoom</p></div></footer>
 </body>
 </html>
+'''
+
+
+def redirect_page(alias: str, route: str) -> str:
+    target = f"/post/{route}/"
+    canonical = html.escape(SITE_URL + target, quote=True)
+    escaped = html.escape(target, quote=True)
+    return f'''<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<link rel="canonical" href="{canonical}">
+<meta name="robots" content="noindex,follow">
+<meta http-equiv="refresh" content="0; url={escaped}">
+<title>글 주소가 변경되었습니다</title>
+<script>location.replace({json.dumps(target)} + location.search + location.hash);</script>
+</head><body><a href="{escaped}">새 주소에서 글 읽기</a></body></html>
 '''
 
 
@@ -240,7 +404,7 @@ def build_feed(posts: list[dict]) -> str:
         items.append(f'''  <item>
     <title>{xml_escape(post['title'])}</title>
     <link>{url}</link>
-    <guid isPermaLink="true">{url}</guid>
+    <guid isPermaLink="true">{SITE_URL}/post/{post["aliases"][0] if post.get("aliases") else post["route"]}/</guid>
     <pubDate>{format_datetime(published)}</pubDate>
     <description>{xml_escape(post['summary'])}</description>
   </item>''')
@@ -264,13 +428,27 @@ def build_sitemap(posts: list[dict]) -> str:
 def sync(source_dir: Path, clean: bool = True) -> int:
     if not source_dir.is_dir():
         raise SystemExit(f"Source directory not found: {source_dir}")
-    POSTS_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    # Validate every canonical route and alias before writing or cleaning output.
     posts = []
+    owners = {}
     for source in sorted(source_dir.rglob("*.md")):
         try:
             post = build_post(source, source_dir)
+            if post["kind"] == "plan":
+                plan_key = "month:" + post["month"]
+                if plan_key in owners:
+                    raise ValueError(f"duplicate monthly plan: {post['month']}")
+                owners[plan_key] = source
+            for route in [post["route"], *post["aliases"]]:
+                if route in owners:
+                    raise ValueError(f"route collision: {route!r} ({owners[route]} and {source})")
+                owners[route] = source
+            posts.append(post)
         except Exception as exc:
             raise SystemExit(f"Failed to parse {source.relative_to(source_dir)}: {exc}") from exc
+    POSTS_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    expected_files = set()
+    for post in posts:
         route = Path(post["route"])
         json_output = POSTS_OUTPUT_DIR / route.parent / f"{route.name}.json"
         json_output.parent.mkdir(parents=True, exist_ok=True)
@@ -278,18 +456,23 @@ def sync(source_dir: Path, clean: bool = True) -> int:
         page_dir = POSTS_OUTPUT_DIR / route
         page_dir.mkdir(parents=True, exist_ok=True)
         (page_dir / "index.html").write_text(post_page(post), encoding="utf-8")
-        posts.append({key: value for key, value in post.items() if key != "content"})
+        expected_files.update([json_output, page_dir / "index.html"])
+        for alias in post["aliases"]:
+            old = Path(alias)
+            legacy_json = POSTS_OUTPUT_DIR / old.parent / f"{old.name}.json"
+            legacy_json.parent.mkdir(parents=True, exist_ok=True)
+            legacy_json.write_text(json.dumps(post, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            legacy_page = POSTS_OUTPUT_DIR / old / "index.html"
+            legacy_page.parent.mkdir(parents=True, exist_ok=True)
+            legacy_page.write_text(redirect_page(alias, post["route"]), encoding="utf-8")
+            expected_files.update([legacy_json, legacy_page])
+    posts = [{key: value for key, value in post.items() if key != "content"} for post in posts]
     posts.sort(key=lambda item: (item["date"], item["slug"]), reverse=True)
     INDEX_OUTPUT_FILE.write_text(json.dumps(posts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (SITE_ROOT / "feed.xml").write_text(build_feed(posts), encoding="utf-8")
     (SITE_ROOT / "sitemap.xml").write_text(build_sitemap(posts), encoding="utf-8")
     (SITE_ROOT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n", encoding="utf-8")
     if clean:
-        expected_files = {
-            POSTS_OUTPUT_DIR / Path(post["route"]).parent / f"{Path(post['route']).name}.json"
-            for post in posts
-        }
-        expected_files.update(POSTS_OUTPUT_DIR / Path(post["route"]) / "index.html" for post in posts)
         for stale in sorted(POSTS_OUTPUT_DIR.rglob("*"), reverse=True):
             if stale.is_file() and stale not in expected_files:
                 stale.unlink()
@@ -299,10 +482,13 @@ def sync(source_dir: Path, clean: bool = True) -> int:
 
 
 def main() -> None:
+    global PROJECT_ROOT
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project-root", type=Path, help="explicit Knowledge Base project metadata root")
     parser.add_argument("--source", type=Path, help="override the configured public/post source directory")
     parser.add_argument("--no-clean", action="store_true", help="keep generated post artifacts with no matching source")
     args = parser.parse_args()
+    PROJECT_ROOT = args.project_root
     source = (args.source or load_source()).expanduser().resolve()
     count = sync(source, clean=not args.no_clean)
     print(f"Published {count} post(s) from {source} -> {SITE_ROOT}")
