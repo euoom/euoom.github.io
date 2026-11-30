@@ -1,5 +1,20 @@
 [
   {
+    "slug": "manufacturing-and-learning-in-the-ai-era",
+    "route": "research/manufacturing-and-learning-in-the-ai-era",
+    "title": "[독후감] 한국은 어떻게 제조 강국이 되었나",
+    "date": "2026-11-30",
+    "tags": [
+      "독서",
+      "제조업",
+      "AI"
+    ],
+    "summary": "《한국은 어떻게 제조 강국이 되었나》를 읽고, 믿고 맡길 수 있다는 것이 제조 현장과 AI 시대를 살아갈 청년에게 어떤 의미인지 생각했다.",
+    "icon": "📖",
+    "featured": false,
+    "project_url": ""
+  },
+  {
     "slug": "2026-week-43-sugo-reading-reflection",
     "route": "2026-week-43-sugo-reading-reflection",
     "title": "2026-43주차 | [독후감] 시대예보: 수고인류의 시간",
