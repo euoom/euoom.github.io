@@ -1,0 +1,36 @@
+{
+  "weekly_budget": null,
+  "has_plan": false,
+  "month": "",
+  "weeks": [],
+  "kind": "solution",
+  "project_period": "",
+  "project_status": "",
+  "project": "project/pe-study",
+  "activity_date": "2026-11-03",
+  "question_id": "dark-factory",
+  "attempt": 1,
+  "topics": [
+    "스마트 팩토리",
+    "제조 자동화",
+    "인공지능"
+  ],
+  "aliases": [],
+  "section": "notes",
+  "slug": "dark-factory",
+  "route": "project/pe-study/dark-factory",
+  "title": "다크 팩토리(Dark Factory)",
+  "date": "2026-11-03",
+  "tags": [
+    "정보관리기술사",
+    "Project",
+    "다크 팩토리",
+    "Dark Factory",
+    "답안 작성"
+  ],
+  "summary": "제140회 정보관리기술사 1교시 2번 다크 팩토리(Dark Factory)에 대한 손글씨 답안입니다.",
+  "icon": "✦",
+  "featured": false,
+  "project_url": "",
+  "content": "![다크 팩토리 — 2026년 11월 3일 손글씨 답안 1페이지](/images/pe-study-dark-factory-2026-11-03-1.jpg)\n\n![다크 팩토리 — 2026년 11월 3일 손글씨 답안 2페이지](/images/pe-study-dark-factory-2026-11-03-2.jpg)"
+}

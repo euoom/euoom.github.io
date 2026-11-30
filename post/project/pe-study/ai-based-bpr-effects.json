@@ -1,0 +1,36 @@
+{
+  "weekly_budget": null,
+  "has_plan": false,
+  "month": "",
+  "weeks": [],
+  "kind": "solution",
+  "project_period": "",
+  "project_status": "",
+  "project": "project/pe-study",
+  "activity_date": "2026-11-02",
+  "question_id": "ai-based-bpr-effects",
+  "attempt": 1,
+  "topics": [
+    "IT 경영",
+    "업무 프로세스",
+    "인공지능"
+  ],
+  "aliases": [],
+  "section": "notes",
+  "slug": "ai-based-bpr-effects",
+  "route": "project/pe-study/ai-based-bpr-effects",
+  "title": "AI 기반 BPR 도입 효과",
+  "date": "2026-11-02",
+  "tags": [
+    "정보관리기술사",
+    "Project",
+    "BPR",
+    "AI",
+    "답안 작성"
+  ],
+  "summary": "AI 기반 업무 프로세스 재설계(BPR) 도입 효과에 대한 첫 손글씨 답안입니다.",
+  "icon": "✦",
+  "featured": false,
+  "project_url": "",
+  "content": "![AI 기반 BPR 도입 효과 — 2026년 11월 2일 손글씨 답안 원본](/images/pe-study-ai-bpr-2026-11-02.jpg)"
+}

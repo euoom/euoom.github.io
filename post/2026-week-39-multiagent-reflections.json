@@ -1,7 +1,27 @@
 {
-  "slug": "2026-week-39-multiagent-reflections",
-  "route": "2026-week-39-multiagent-reflections",
-  "title": "2026년 38~39주차 | 모델이 막혔을 때, 다른 모델이 도와줄 수 있을까",
+  "weekly_budget": null,
+  "has_plan": false,
+  "month": "",
+  "weeks": [
+    "2026-W38",
+    "2026-W39"
+  ],
+  "kind": "article",
+  "project_period": "",
+  "project_status": "",
+  "project": "",
+  "activity_date": "",
+  "question_id": "",
+  "attempt": 1,
+  "topics": [],
+  "aliases": [
+    "2026-week-39-multiagent-reflections",
+    "periodic/weekly/2026-week-39-multiagent-reflections"
+  ],
+  "section": "weekly",
+  "slug": "multiagent-reflections",
+  "route": "periodic/weekly/multiagent-reflections",
+  "title": "모델이 막혔을 때, 다른 모델이 도와줄 수 있을까",
   "date": "2026-09-27",
   "tags": [
     "주간회고",

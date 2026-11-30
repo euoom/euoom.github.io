@@ -1,0 +1,58 @@
+{
+  "weekly_budget": {
+    "capacity": 20,
+    "items": [
+      {
+        "label": "기술사 학습·리뷰",
+        "hours": 5
+      },
+      {
+        "label": "펌프·운동",
+        "hours": 5
+      },
+      {
+        "label": "개인 프로젝트",
+        "hours": 5
+      },
+      {
+        "label": "행정보조",
+        "hours": 2
+      },
+      {
+        "label": "블로그·회고",
+        "hours": 2
+      },
+      {
+        "label": "독서",
+        "hours": 1
+      }
+    ]
+  },
+  "has_plan": true,
+  "month": "2026-11",
+  "weeks": [],
+  "kind": "plan",
+  "project_period": "",
+  "project_status": "",
+  "project": "",
+  "activity_date": "",
+  "question_id": "",
+  "attempt": 1,
+  "topics": [],
+  "aliases": [],
+  "section": "notes",
+  "slug": "2026-11",
+  "route": "periodic/monthly/2026-11",
+  "title": "10월 돌아보기와 11월 계획",
+  "date": "2026-11-01",
+  "tags": [
+    "월간기록",
+    "월간회고",
+    "월간계획"
+  ],
+  "summary": "10월의 이벤트와 계획을 돌아보고, 11월의 시간 배분을 정리합니다.",
+  "icon": "🗓",
+  "featured": false,
+  "project_url": "",
+  "content": "## 11월 계획\n\n[weekly-budget]\n\n## 10월 평가\n\n<!-- 공개할 평가 내용을 확인한 뒤 작성합니다. -->\n\n## 10월 회고\n\n<!-- 공개할 회고 내용을 정리한 뒤 작성합니다. 개인 이벤트 원본은 자동으로 옮기지 않습니다. -->"
+}

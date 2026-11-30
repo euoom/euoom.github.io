@@ -1,4 +1,20 @@
 {
+  "weekly_budget": null,
+  "has_plan": false,
+  "month": "",
+  "weeks": [],
+  "kind": "article",
+  "project_period": "",
+  "project_status": "",
+  "project": "",
+  "activity_date": "",
+  "question_id": "",
+  "attempt": 1,
+  "topics": [],
+  "aliases": [
+    "periodic/weekly/manufacturing-and-learning-in-the-ai-era"
+  ],
+  "section": "notes",
   "slug": "manufacturing-and-learning-in-the-ai-era",
   "route": "research/manufacturing-and-learning-in-the-ai-era",
   "title": "[독후감] 한국은 어떻게 제조 강국이 되었나",

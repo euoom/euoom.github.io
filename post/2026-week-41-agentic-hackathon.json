@@ -1,7 +1,26 @@
 {
-  "slug": "2026-week-41-agentic-hackathon",
-  "route": "2026-week-41-agentic-hackathon",
-  "title": "2026-41주차 | AI 에이전트에게 해커톤 제안서 제작을 맡겨봤다",
+  "weekly_budget": null,
+  "has_plan": false,
+  "month": "",
+  "weeks": [
+    "2026-W42"
+  ],
+  "kind": "article",
+  "project_period": "",
+  "project_status": "",
+  "project": "",
+  "activity_date": "",
+  "question_id": "",
+  "attempt": 1,
+  "topics": [],
+  "aliases": [
+    "2026-week-41-agentic-hackathon",
+    "periodic/weekly/2026-week-41-agentic-hackathon"
+  ],
+  "section": "weekly",
+  "slug": "agentic-hackathon",
+  "route": "periodic/weekly/agentic-hackathon",
+  "title": "AI 에이전트에게 해커톤 제안서 제작을 맡겨봤다",
   "date": "2026-10-17",
   "tags": [
     "주간회고",

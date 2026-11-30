@@ -1,7 +1,26 @@
 {
-  "slug": "2026-week-40-jev-business-reflection",
-  "route": "2026-week-40-jev-business-reflection",
-  "title": "2026-40주차 | Jev를 계기로 돌아본 나의 사업적 시각",
+  "weekly_budget": null,
+  "has_plan": false,
+  "month": "",
+  "weeks": [
+    "2026-W40"
+  ],
+  "kind": "article",
+  "project_period": "",
+  "project_status": "",
+  "project": "",
+  "activity_date": "",
+  "question_id": "",
+  "attempt": 1,
+  "topics": [],
+  "aliases": [
+    "2026-week-40-jev-business-reflection",
+    "periodic/weekly/2026-week-40-jev-business-reflection"
+  ],
+  "section": "weekly",
+  "slug": "jev-business-reflection",
+  "route": "periodic/weekly/jev-business-reflection",
+  "title": "Jev를 계기로 돌아본 나의 사업적 시각",
   "date": "2026-10-04",
   "tags": [
     "주간회고",

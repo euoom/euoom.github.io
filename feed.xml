@@ -7,43 +7,85 @@
   <item>
     <title>[독후감] 한국은 어떻게 제조 강국이 되었나</title>
     <link>https://euoom.github.io/post/research/manufacturing-and-learning-in-the-ai-era/</link>
-    <guid isPermaLink="true">https://euoom.github.io/post/research/manufacturing-and-learning-in-the-ai-era/</guid>
+    <guid isPermaLink="true">https://euoom.github.io/post/periodic/weekly/manufacturing-and-learning-in-the-ai-era/</guid>
     <pubDate>Mon, 30 Nov 2026 00:00:00 +0900</pubDate>
     <description>《한국은 어떻게 제조 강국이 되었나》를 읽고, 믿고 맡길 수 있다는 것이 제조 현장과 AI 시대를 살아갈 청년에게 어떤 의미인지 생각했다.</description>
   </item>
   <item>
-    <title>2026-43주차 | [독후감] 시대예보: 수고인류의 시간</title>
-    <link>https://euoom.github.io/post/2026-week-43-sugo-reading-reflection/</link>
+    <title>다크 팩토리(Dark Factory)</title>
+    <link>https://euoom.github.io/post/project/pe-study/dark-factory/</link>
+    <guid isPermaLink="true">https://euoom.github.io/post/project/pe-study/dark-factory/</guid>
+    <pubDate>Tue, 03 Nov 2026 00:00:00 +0900</pubDate>
+    <description>제140회 정보관리기술사 1교시 2번 다크 팩토리(Dark Factory)에 대한 손글씨 답안입니다.</description>
+  </item>
+  <item>
+    <title>AI 기반 BPR 도입 효과</title>
+    <link>https://euoom.github.io/post/project/pe-study/ai-based-bpr-effects/</link>
+    <guid isPermaLink="true">https://euoom.github.io/post/project/pe-study/ai-based-bpr-effects/</guid>
+    <pubDate>Mon, 02 Nov 2026 00:00:00 +0900</pubDate>
+    <description>AI 기반 업무 프로세스 재설계(BPR) 도입 효과에 대한 첫 손글씨 답안입니다.</description>
+  </item>
+  <item>
+    <title>Visual Editor: 사람과 에이전트가 함께 편집하는 로컬 문서 작업 환경</title>
+    <link>https://euoom.github.io/post/project/visual-editor/</link>
+    <guid isPermaLink="true">https://euoom.github.io/post/project/visual-editor/</guid>
+    <pubDate>Sun, 01 Nov 2026 00:00:00 +0900</pubDate>
+    <description>사람은 화면에서, 에이전트는 구조화된 API로 같은 로컬 문서를 수정하고, 실제 렌더링 결과를 검사하며 작업을 이어가는 문서 편집 환경을 만들고 있습니다.</description>
+  </item>
+  <item>
+    <title>정보관리기술사 도전: 한 문제씩 쌓아가는 답안과 복습 기록</title>
+    <link>https://euoom.github.io/post/project/pe-study/</link>
+    <guid isPermaLink="true">https://euoom.github.io/post/project/pe-study/</guid>
+    <pubDate>Sun, 01 Nov 2026 00:00:00 +0900</pubDate>
+    <description>매일 한 문제를 목표로 직접 답안을 쓰고, 첨삭과 재풀이를 통해 기술을 이해하고 설명하는 힘을 기르는 개인 학습 프로젝트입니다.</description>
+  </item>
+  <item>
+    <title>10월 돌아보기와 11월 계획</title>
+    <link>https://euoom.github.io/post/periodic/monthly/2026-11/</link>
+    <guid isPermaLink="true">https://euoom.github.io/post/periodic/monthly/2026-11/</guid>
+    <pubDate>Sun, 01 Nov 2026 00:00:00 +0900</pubDate>
+    <description>10월의 이벤트와 계획을 돌아보고, 11월의 시간 배분을 정리합니다.</description>
+  </item>
+  <item>
+    <title>[독후감] 시대예보: 수고인류의 시간</title>
+    <link>https://euoom.github.io/post/periodic/weekly/sugo-reading-reflection/</link>
     <guid isPermaLink="true">https://euoom.github.io/post/2026-week-43-sugo-reading-reflection/</guid>
     <pubDate>Sat, 31 Oct 2026 00:00:00 +0900</pubDate>
     <description>《시대예보: 수고인류의 시간》을 읽으며 AI 시대의 생산과 분배, 지식 전승과 신뢰, 창작의 의미를 돌아보았다.</description>
   </item>
   <item>
-    <title>2026-42주차 | AI 채용 시장의 변화 속에서, 내가 원하는 일을 찾아서</title>
-    <link>https://euoom.github.io/post/2026-week-42-ai-hiring-and-systemic-shift/</link>
+    <title>AI 채용 시장의 변화 속에서, 내가 원하는 일을 찾아서</title>
+    <link>https://euoom.github.io/post/periodic/weekly/ai-hiring-and-systemic-shift/</link>
     <guid isPermaLink="true">https://euoom.github.io/post/2026-week-42-ai-hiring-and-systemic-shift/</guid>
     <pubDate>Sat, 24 Oct 2026 00:00:00 +0900</pubDate>
     <description>신입의 진입 사다리와 채용 시장의 경제적 압박, 개발자에게 요구되는 역량의 변화를 돌아보았다.</description>
   </item>
   <item>
-    <title>2026-41주차 | AI 에이전트에게 해커톤 제안서 제작을 맡겨봤다</title>
-    <link>https://euoom.github.io/post/2026-week-41-agentic-hackathon/</link>
+    <title>AI 에이전트에게 해커톤 제안서 제작을 맡겨봤다</title>
+    <link>https://euoom.github.io/post/periodic/weekly/agentic-hackathon/</link>
     <guid isPermaLink="true">https://euoom.github.io/post/2026-week-41-agentic-hackathon/</guid>
     <pubDate>Sat, 17 Oct 2026 00:00:00 +0900</pubDate>
     <description>10월 초부터 제출까지의 기록. 개발과 자료 조사에 익숙했던 AI 연구원이 에이전트에게 해커톤 제안서 제작을 맡겨본 기록. 제출은 마쳤지만, 완성도까지 스스로 책임지는 풀 에이전트는 아직 아니었다.</description>
   </item>
   <item>
-    <title>2026-40주차 | Jev를 계기로 돌아본 나의 사업적 시각</title>
-    <link>https://euoom.github.io/post/2026-week-40-jev-business-reflection/</link>
+    <title>Jev를 계기로 돌아본 나의 사업적 시각</title>
+    <link>https://euoom.github.io/post/periodic/weekly/jev-business-reflection/</link>
     <guid isPermaLink="true">https://euoom.github.io/post/2026-week-40-jev-business-reflection/</guid>
     <pubDate>Sun, 04 Oct 2026 00:00:00 +0900</pubDate>
     <description>Jev는 기술적으로 아주 새롭지는 않았지만 성능은 인상적이었다. 그보다 놀라웠던 건 나라면 사업화할 생각조차 못 했을 아이디어를 누군가는 시장에 내놓고 큰 관심을 얻었다는 점이다.</description>
   </item>
   <item>
-    <title>2026년 38~39주차 | 모델이 막혔을 때, 다른 모델이 도와줄 수 있을까</title>
-    <link>https://euoom.github.io/post/2026-week-39-multiagent-reflections/</link>
+    <title>모델이 막혔을 때, 다른 모델이 도와줄 수 있을까</title>
+    <link>https://euoom.github.io/post/periodic/weekly/multiagent-reflections/</link>
     <guid isPermaLink="true">https://euoom.github.io/post/2026-week-39-multiagent-reflections/</guid>
     <pubDate>Sun, 27 Sep 2026 00:00:00 +0900</pubDate>
     <description>MCP 도구를 추가하다가 /reload 이후에도 목록이 갱신되지 않는 문제를 만났다. 모델마다 달랐던 디버깅 결과를 보며, 사람이 매번 개입하지 않아도 에이전트끼리 협력해 문제를 해결할 방법을 고민했다.</description>
+  </item>
+  <item>
+    <title>ETF Portfolio Profiler: ETF 운용 흐름 분석 도구</title>
+    <link>https://euoom.github.io/post/project/etf-portfolio-profiler-overview/</link>
+    <guid isPermaLink="true">https://euoom.github.io/post/etf-portfolio-profiler-overview/</guid>
+    <pubDate>Thu, 20 Aug 2026 00:00:00 +0900</pubDate>
+    <description>ETF 운용사의 구성종목 수량, 평가금액, 비중 변화를 비교 분석하는 서비스 소개</description>
   </item>
 </channel></rss>

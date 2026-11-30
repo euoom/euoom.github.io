@@ -1,5 +1,21 @@
 [
   {
+    "weekly_budget": null,
+    "has_plan": false,
+    "month": "",
+    "weeks": [],
+    "kind": "article",
+    "project_period": "",
+    "project_status": "",
+    "project": "",
+    "activity_date": "",
+    "question_id": "",
+    "attempt": 1,
+    "topics": [],
+    "aliases": [
+      "periodic/weekly/manufacturing-and-learning-in-the-ai-era"
+    ],
+    "section": "notes",
     "slug": "manufacturing-and-learning-in-the-ai-era",
     "route": "research/manufacturing-and-learning-in-the-ai-era",
     "title": "[독후감] 한국은 어떻게 제조 강국이 되었나",
@@ -15,9 +31,216 @@
     "project_url": ""
   },
   {
-    "slug": "2026-week-43-sugo-reading-reflection",
-    "route": "2026-week-43-sugo-reading-reflection",
-    "title": "2026-43주차 | [독후감] 시대예보: 수고인류의 시간",
+    "weekly_budget": null,
+    "has_plan": false,
+    "month": "",
+    "weeks": [],
+    "kind": "solution",
+    "project_period": "",
+    "project_status": "",
+    "project": "project/pe-study",
+    "activity_date": "2026-11-03",
+    "question_id": "dark-factory",
+    "attempt": 1,
+    "topics": [
+      "스마트 팩토리",
+      "제조 자동화",
+      "인공지능"
+    ],
+    "aliases": [],
+    "section": "notes",
+    "slug": "dark-factory",
+    "route": "project/pe-study/dark-factory",
+    "title": "다크 팩토리(Dark Factory)",
+    "date": "2026-11-03",
+    "tags": [
+      "정보관리기술사",
+      "Project",
+      "다크 팩토리",
+      "Dark Factory",
+      "답안 작성"
+    ],
+    "summary": "제140회 정보관리기술사 1교시 2번 다크 팩토리(Dark Factory)에 대한 손글씨 답안입니다.",
+    "icon": "✦",
+    "featured": false,
+    "project_url": ""
+  },
+  {
+    "weekly_budget": null,
+    "has_plan": false,
+    "month": "",
+    "weeks": [],
+    "kind": "solution",
+    "project_period": "",
+    "project_status": "",
+    "project": "project/pe-study",
+    "activity_date": "2026-11-02",
+    "question_id": "ai-based-bpr-effects",
+    "attempt": 1,
+    "topics": [
+      "IT 경영",
+      "업무 프로세스",
+      "인공지능"
+    ],
+    "aliases": [],
+    "section": "notes",
+    "slug": "ai-based-bpr-effects",
+    "route": "project/pe-study/ai-based-bpr-effects",
+    "title": "AI 기반 BPR 도입 효과",
+    "date": "2026-11-02",
+    "tags": [
+      "정보관리기술사",
+      "Project",
+      "BPR",
+      "AI",
+      "답안 작성"
+    ],
+    "summary": "AI 기반 업무 프로세스 재설계(BPR) 도입 효과에 대한 첫 손글씨 답안입니다.",
+    "icon": "✦",
+    "featured": false,
+    "project_url": ""
+  },
+  {
+    "weekly_budget": null,
+    "has_plan": false,
+    "month": "",
+    "weeks": [],
+    "kind": "project",
+    "project_period": "2026.10 ~ 진행 중",
+    "project_status": "진행중",
+    "project": "",
+    "activity_date": "",
+    "question_id": "",
+    "attempt": 1,
+    "topics": [],
+    "aliases": [],
+    "section": "projects",
+    "slug": "visual-editor",
+    "route": "project/visual-editor",
+    "title": "Visual Editor: 사람과 에이전트가 함께 편집하는 로컬 문서 작업 환경",
+    "date": "2026-11-01",
+    "tags": [
+      "Project",
+      "AI Agent",
+      "Visual Editor",
+      "문서자동화",
+      "GrapesJS"
+    ],
+    "summary": "사람은 화면에서, 에이전트는 구조화된 API로 같은 로컬 문서를 수정하고, 실제 렌더링 결과를 검사하며 작업을 이어가는 문서 편집 환경을 만들고 있습니다.",
+    "icon": "🎨",
+    "featured": true,
+    "project_url": ""
+  },
+  {
+    "weekly_budget": null,
+    "has_plan": false,
+    "month": "",
+    "weeks": [],
+    "kind": "project",
+    "project_period": "2026.06 ~ 진행 중",
+    "project_status": "진행중",
+    "project": "",
+    "activity_date": "",
+    "question_id": "",
+    "attempt": 1,
+    "topics": [],
+    "aliases": [],
+    "section": "projects",
+    "slug": "pe-study",
+    "route": "project/pe-study",
+    "title": "정보관리기술사 도전: 한 문제씩 쌓아가는 답안과 복습 기록",
+    "date": "2026-11-01",
+    "tags": [
+      "Project",
+      "정보관리기술사",
+      "학습",
+      "답안 작성"
+    ],
+    "summary": "매일 한 문제를 목표로 직접 답안을 쓰고, 첨삭과 재풀이를 통해 기술을 이해하고 설명하는 힘을 기르는 개인 학습 프로젝트입니다.",
+    "icon": "📚",
+    "featured": true,
+    "project_url": ""
+  },
+  {
+    "weekly_budget": {
+      "capacity": 20,
+      "items": [
+        {
+          "label": "기술사 학습·리뷰",
+          "hours": 5
+        },
+        {
+          "label": "펌프·운동",
+          "hours": 5
+        },
+        {
+          "label": "개인 프로젝트",
+          "hours": 5
+        },
+        {
+          "label": "행정보조",
+          "hours": 2
+        },
+        {
+          "label": "블로그·회고",
+          "hours": 2
+        },
+        {
+          "label": "독서",
+          "hours": 1
+        }
+      ]
+    },
+    "has_plan": true,
+    "month": "2026-11",
+    "weeks": [],
+    "kind": "plan",
+    "project_period": "",
+    "project_status": "",
+    "project": "",
+    "activity_date": "",
+    "question_id": "",
+    "attempt": 1,
+    "topics": [],
+    "aliases": [],
+    "section": "notes",
+    "slug": "2026-11",
+    "route": "periodic/monthly/2026-11",
+    "title": "10월 돌아보기와 11월 계획",
+    "date": "2026-11-01",
+    "tags": [
+      "월간기록",
+      "월간회고",
+      "월간계획"
+    ],
+    "summary": "10월의 이벤트와 계획을 돌아보고, 11월의 시간 배분을 정리합니다.",
+    "icon": "🗓",
+    "featured": false,
+    "project_url": ""
+  },
+  {
+    "weekly_budget": null,
+    "has_plan": false,
+    "month": "",
+    "weeks": [
+      "2026-W44"
+    ],
+    "kind": "article",
+    "project_period": "",
+    "project_status": "",
+    "project": "",
+    "activity_date": "",
+    "question_id": "",
+    "attempt": 1,
+    "topics": [],
+    "aliases": [
+      "2026-week-43-sugo-reading-reflection",
+      "periodic/weekly/2026-week-43-sugo-reading-reflection"
+    ],
+    "section": "weekly",
+    "slug": "sugo-reading-reflection",
+    "route": "periodic/weekly/sugo-reading-reflection",
+    "title": "[독후감] 시대예보: 수고인류의 시간",
     "date": "2026-10-31",
     "tags": [
       "주간회고",
@@ -31,9 +254,28 @@
     "project_url": ""
   },
   {
-    "slug": "2026-week-42-ai-hiring-and-systemic-shift",
-    "route": "2026-week-42-ai-hiring-and-systemic-shift",
-    "title": "2026-42주차 | AI 채용 시장의 변화 속에서, 내가 원하는 일을 찾아서",
+    "weekly_budget": null,
+    "has_plan": false,
+    "month": "",
+    "weeks": [
+      "2026-W43"
+    ],
+    "kind": "article",
+    "project_period": "",
+    "project_status": "",
+    "project": "",
+    "activity_date": "",
+    "question_id": "",
+    "attempt": 1,
+    "topics": [],
+    "aliases": [
+      "2026-week-42-ai-hiring-and-systemic-shift",
+      "periodic/weekly/2026-week-42-ai-hiring-and-systemic-shift"
+    ],
+    "section": "weekly",
+    "slug": "ai-hiring-and-systemic-shift",
+    "route": "periodic/weekly/ai-hiring-and-systemic-shift",
+    "title": "AI 채용 시장의 변화 속에서, 내가 원하는 일을 찾아서",
     "date": "2026-10-24",
     "tags": [
       "주간회고",
@@ -47,9 +289,28 @@
     "project_url": ""
   },
   {
-    "slug": "2026-week-41-agentic-hackathon",
-    "route": "2026-week-41-agentic-hackathon",
-    "title": "2026-41주차 | AI 에이전트에게 해커톤 제안서 제작을 맡겨봤다",
+    "weekly_budget": null,
+    "has_plan": false,
+    "month": "",
+    "weeks": [
+      "2026-W42"
+    ],
+    "kind": "article",
+    "project_period": "",
+    "project_status": "",
+    "project": "",
+    "activity_date": "",
+    "question_id": "",
+    "attempt": 1,
+    "topics": [],
+    "aliases": [
+      "2026-week-41-agentic-hackathon",
+      "periodic/weekly/2026-week-41-agentic-hackathon"
+    ],
+    "section": "weekly",
+    "slug": "agentic-hackathon",
+    "route": "periodic/weekly/agentic-hackathon",
+    "title": "AI 에이전트에게 해커톤 제안서 제작을 맡겨봤다",
     "date": "2026-10-17",
     "tags": [
       "주간회고",
@@ -62,9 +323,28 @@
     "project_url": ""
   },
   {
-    "slug": "2026-week-40-jev-business-reflection",
-    "route": "2026-week-40-jev-business-reflection",
-    "title": "2026-40주차 | Jev를 계기로 돌아본 나의 사업적 시각",
+    "weekly_budget": null,
+    "has_plan": false,
+    "month": "",
+    "weeks": [
+      "2026-W40"
+    ],
+    "kind": "article",
+    "project_period": "",
+    "project_status": "",
+    "project": "",
+    "activity_date": "",
+    "question_id": "",
+    "attempt": 1,
+    "topics": [],
+    "aliases": [
+      "2026-week-40-jev-business-reflection",
+      "periodic/weekly/2026-week-40-jev-business-reflection"
+    ],
+    "section": "weekly",
+    "slug": "jev-business-reflection",
+    "route": "periodic/weekly/jev-business-reflection",
+    "title": "Jev를 계기로 돌아본 나의 사업적 시각",
     "date": "2026-10-04",
     "tags": [
       "주간회고",
@@ -78,9 +358,29 @@
     "project_url": ""
   },
   {
-    "slug": "2026-week-39-multiagent-reflections",
-    "route": "2026-week-39-multiagent-reflections",
-    "title": "2026년 38~39주차 | 모델이 막혔을 때, 다른 모델이 도와줄 수 있을까",
+    "weekly_budget": null,
+    "has_plan": false,
+    "month": "",
+    "weeks": [
+      "2026-W38",
+      "2026-W39"
+    ],
+    "kind": "article",
+    "project_period": "",
+    "project_status": "",
+    "project": "",
+    "activity_date": "",
+    "question_id": "",
+    "attempt": 1,
+    "topics": [],
+    "aliases": [
+      "2026-week-39-multiagent-reflections",
+      "periodic/weekly/2026-week-39-multiagent-reflections"
+    ],
+    "section": "weekly",
+    "slug": "multiagent-reflections",
+    "route": "periodic/weekly/multiagent-reflections",
+    "title": "모델이 막혔을 때, 다른 모델이 도와줄 수 있을까",
     "date": "2026-09-27",
     "tags": [
       "주간회고",
@@ -91,5 +391,37 @@
     "icon": "🤖",
     "featured": false,
     "project_url": ""
+  },
+  {
+    "weekly_budget": null,
+    "has_plan": false,
+    "month": "",
+    "weeks": [],
+    "kind": "project",
+    "project_period": "기간 미등록",
+    "project_status": "",
+    "project": "",
+    "activity_date": "",
+    "question_id": "",
+    "attempt": 1,
+    "topics": [],
+    "aliases": [
+      "etf-portfolio-profiler-overview"
+    ],
+    "section": "projects",
+    "slug": "etf-portfolio-profiler-overview",
+    "route": "project/etf-portfolio-profiler-overview",
+    "title": "ETF Portfolio Profiler: ETF 운용 흐름 분석 도구",
+    "date": "2026-08-20",
+    "tags": [
+      "Finance",
+      "ETF",
+      "Data Analysis",
+      "Project"
+    ],
+    "summary": "ETF 운용사의 구성종목 수량, 평가금액, 비중 변화를 비교 분석하는 서비스 소개",
+    "icon": "📈",
+    "featured": true,
+    "project_url": "https://euoom.github.io/etf-portfolio-profiler/"
   }
 ]

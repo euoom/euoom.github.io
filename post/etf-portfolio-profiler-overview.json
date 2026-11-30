@@ -1,0 +1,33 @@
+{
+  "weekly_budget": null,
+  "has_plan": false,
+  "month": "",
+  "weeks": [],
+  "kind": "project",
+  "project_period": "기간 미등록",
+  "project_status": "",
+  "project": "",
+  "activity_date": "",
+  "question_id": "",
+  "attempt": 1,
+  "topics": [],
+  "aliases": [
+    "etf-portfolio-profiler-overview"
+  ],
+  "section": "projects",
+  "slug": "etf-portfolio-profiler-overview",
+  "route": "project/etf-portfolio-profiler-overview",
+  "title": "ETF Portfolio Profiler: ETF 운용 흐름 분석 도구",
+  "date": "2026-08-20",
+  "tags": [
+    "Finance",
+    "ETF",
+    "Data Analysis",
+    "Project"
+  ],
+  "summary": "ETF 운용사의 구성종목 수량, 평가금액, 비중 변화를 비교 분석하는 서비스 소개",
+  "icon": "📈",
+  "featured": true,
+  "project_url": "https://euoom.github.io/etf-portfolio-profiler/",
+  "content": "## 서비스 개요\n\n**ETF Portfolio Profiler**는 ETF 운용사들이 구성종목의 수량, 평가금액, 비중을 어떻게 조정하고 있는지 ETF별·종목별로 직관적으로 비교해 보여주는 분석 도구입니다.\n\n> 🚀 **[ETF Portfolio Profiler 서비스 열기](https://euoom.github.io/etf-portfolio-profiler/)**  \n> 📄 **[정책 및 이용 고지](https://euoom.github.io/etf-portfolio-profiler/#/policy)**\n\n---\n\n## 주요 제공 기능\n\n### 1. ETF별 변동 랭킹\n- 최근 영업일 기준으로 구성종목 수량, 금액, 비중 변화가 큰 ETF를 한눈에 비교합니다.\n- 시장 주도 테마와 자금 유입 흐름을 빠르게 포착할 수 있습니다.\n\n### 2. 구성종목 변화 분석\n- 단일 ETF 내부에서 어떤 종목의 편입 비중과 평가금액이 달라졌는지 세부적으로 확인합니다.\n- 운용사의 리밸런싱 및 비중 조절 방향성을 역추적할 수 있습니다.\n\n### 3. 종목별 노출(Exposure) 추적\n- 하나의 종목이 여러 ETF에서 어떤 비중으로 분산 편입되어 있는지 통합 분석합니다.\n- 특정 기업에 대한 기관 및 펀드의 매수/매도 압력을 입체적으로 파악합니다.\n\n### 4. AI 기반 화면 해석 컨텍스트\n- 현재 조회 중인 데이터 컨텍스트를 바탕으로 AI가 핵심 변화 포인트를 요약하고 분석 가이드를 제시합니다.\n\n---\n\n## 면책 조항 및 안내\n\n본 서비스는 투자 자문이나 매수·매도 추천을 제공하지 않습니다. 분석 데이터와 AI 답변은 참고용이며, 중요한 투자 결정 전에는 반드시 공시 원본 자료를 확인하시기 바랍니다."
+}

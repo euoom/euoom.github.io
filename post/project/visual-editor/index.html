@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="사람은 화면에서, 에이전트는 구조화된 API로 같은 로컬 문서를 수정하고, 실제 렌더링 결과를 검사하며 작업을 이어가는 문서 편집 환경을 만들고 있습니다." />
+  <meta name="author" content="euoom" />
+  <meta name="theme-color" content="#0b0d10" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Visual Editor: 사람과 에이전트가 함께 편집하는 로컬 문서 작업 환경" />
+  <meta property="og:description" content="사람은 화면에서, 에이전트는 구조화된 API로 같은 로컬 문서를 수정하고, 실제 렌더링 결과를 검사하며 작업을 이어가는 문서 편집 환경을 만들고 있습니다." />
+  <meta property="og:url" content="https://euoom.github.io/post/project/visual-editor/" />
+  <meta property="article:published_time" content="2026-11-01" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="canonical" href="https://euoom.github.io/post/project/visual-editor/" />
+  <link rel="alternate" type="application/rss+xml" title="euoom — 블로그" href="https://euoom.github.io/feed.xml" />
+  <title>Visual Editor: 사람과 에이전트가 함께 편집하는 로컬 문서 작업 환경 — euoom</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+  <link rel="stylesheet" href="/styles.css?v=5" />
+  <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script defer src="/calendar.js?v=20261101-1"></script>
+  <script defer src="/post.js?v=20261130-1"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <header class="site-header"><div class="shell header-inner"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">e.</span><span>euoom</span></a><nav class="site-nav" aria-label="주요 메뉴"><a href="/" class="nav-link">블로그</a><a href="https://github.com/euoom" class="nav-link" target="_blank" rel="noopener noreferrer">GitHub</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="테마 변경">☀</button></nav></div></header>
+  <main id="main" class="shell"><section class="post-detail active"><a class="back-link" href="/">← 블로그로 돌아가기</a><article><header><p class="article-kicker">🎨 · Project · AI Agent · Visual Editor · 문서자동화 · GrapesJS</p><h1 class="article-title">Visual Editor: 사람과 에이전트가 함께 편집하는 로컬 문서 작업 환경</h1><p class="article-summary">사람은 화면에서, 에이전트는 구조화된 API로 같은 로컬 문서를 수정하고, 실제 렌더링 결과를 검사하며 작업을 이어가는 문서 편집 환경을 만들고 있습니다.</p><div class="article-meta"><span class="project-period">2026.10 ~ 진행 중</span><span class="project-status">진행중</span></div></header><div class="markdown-body"><h2>무엇을 만들고 있는가</h2>
+<p><strong>Visual Editor</strong>는 사람과 AI 에이전트가 같은 로컬 원본을 보며 시각 문서를 편집하는 작업 환경이다. 슬라이드와 제안서, PDF 보고서처럼 내용과 배치가 함께 중요한 문서를 대상으로 한다.</p>
+<p>사람은 편집 화면에서 텍스트·이미지·도형의 위치와 속성을 바꾸고, 에이전트는 현재 문서와 변경 상태를 읽어 필요한 부분을 수정한다. 수정한 결과는 실제로 렌더링해 확인한다. 사람이 수정하면 에이전트가 그 상태를 이어받고, 에이전트가 수정한 결과도 사람이 다시 편집할 수 있는 흐름을 만들고 있다.</p>
+<p>목표는 AI가 초안을 만들고 사람이 마지막에 손보는 방식에서 한 걸음 더 나아가는 것이다. 제작뿐 아니라 렌더링 확인과 반복 수정도 작업 과정에 포함하려고 한다.</p>
+<h2>시작한 계기</h2>
+<p><a href="/post/periodic/weekly/agentic-hackathon/">해커톤 제안서를 에이전트에게 맡겼던 경험</a>에서 내용과 파일을 만드는 일만으로 작업이 끝나지 않는다는 점을 느꼈다. 글이 잘리는지, 요소가 겹치는지, 이미지 비율이 맞는지까지 확인해야 실제로 사용할 수 있는 문서가 됐다.</p>
+<p>HTML/CSS로 문서를 만들고 PDF로 출력하는 방식은 배치와 수정 요청을 반영하기에 편했다. 하지만 PDF만 남으면 사람이 특정 요소를 직접 잡아 고치기 어려웠다. 반대로 사람이 고치기 좋은 편집기를 쓰더라도, 에이전트가 최신 상태를 읽고 안전하게 수정을 이어갈 수 있는지는 별도의 문제였다.</p>
+<p>그래서 <strong>에이전트가 다루기 쉬운 원본과 사람이 직접 수정할 수 있는 화면을 함께 유지하는 것</strong>을 프로젝트의 중심에 두었다.</p>
+<h2>작업이 이어지는 구조</h2>
+<p>현재는 GrapesJS 기반 편집 화면과 로컬 문서 저장소를 연결한다. 문서 상태는 JSON 안의 HTML/CSS로 유지하고, 사람과 에이전트가 같은 저장 경로를 통해 변경을 반영한다.</p>
+<div class="mermaid">flowchart LR
+    A[사람의 화면 편집] --&gt; C[공유 로컬 문서]
+    B[에이전트의 조회·부분 수정] --&gt; C
+    C --&gt; D[브라우저 렌더링]
+    D --&gt; E[화면·구조 검사]
+    E --&gt; A
+    E --&gt; B</div>
+<p>에이전트는 수정 전에 현재 문서의 revision을 확인한다. 그사이 다른 수정이 저장됐다면 오래된 상태로 덮어쓰지 않고 충돌을 알린다. 문서 전체를 매번 다시 만드는 대신, 식별자가 있는 오브젝트의 텍스트나 스타일을 필요한 범위에서 수정한다.</p>
+<p>최종 출력 형식을 PPTX로 한정하지는 않는다. 현재는 HTML 기반 편집과 페이지별 PNG/PDF 출력을 중심으로 만들고 있다.</p>
+<h2>현재 구현한 것</h2>
+<table>
+<thead>
+<tr>
+<th>영역</th>
+<th>현재 구현·검증한 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>화면 편집</td>
+<td>자유 배치·크기 조절, 레이어 선택·잠금·숨김·이름 변경, 속성 편집, 실행 취소·재실행</td>
+</tr>
+<tr>
+<td>에이전트 연속 편집</td>
+<td>오브젝트 조회와 텍스트·스타일 부분 수정, 사람이 저장한 상태를 읽어 후속 수정</td>
+</tr>
+<tr>
+<td>변경 보호</td>
+<td>revision 기반 충돌 감지, 오래된 편집 상태의 저장 거부</td>
+</tr>
+<tr>
+<td>렌더링 검사</td>
+<td>영역 이탈, 텍스트 잘림·겹침, 이미지 비율 왜곡, 선언된 웹폰트의 로딩 실패 탐지</td>
+</tr>
+<tr>
+<td>저장과 복원</td>
+<td>브라우저 저장 후 새 세션에서 문서 복원, 동시 수정 충돌 시 미저장 화면 유지</td>
+</tr>
+<tr>
+<td>로컬 백업</td>
+<td>변경 전 자동 백업, 무결성 확인, 복원 전 안전 백업과 새 revision 발급</td>
+</tr>
+</tbody>
+</table>
+<p>3페이지 문서의 렌더링 검사를 통과했고, 별도 테스트 문서로 사람의 편집·저장 이후 에이전트가 수정하고 다시 화면에 반영되는 흐름을 확인했다. 백업이 실패하면 원본 수정을 중단하고, 손상된 백업은 복원하지 않는 경로도 테스트했다.</p>
+<p>현재는 로컬에서 동작하는 개발 단계다. 이 페이지는 프로젝트 소개이며, 편집기를 웹에서 바로 사용할 수 있는 공개 서비스는 아직 제공하지 않는다.</p>
+<h2>지금 다듬고 있는 부분</h2>
+<p>문서 구조를 보존하면서 수정할 수 있는 범위와 시각 검사 정확도를 더 다듬어야 한다.</p>
+<ul>
+<li><strong>복잡한 중첩 HTML</strong>: 자식 요소를 잃지 않도록 텍스트 전체 치환은 제한하고 있다. 더 세밀한 수정 방식이 필요하다.</li>
+<li><strong>시각 검사의 오탐과 누락</strong>: 겹침이나 잘림을 검사하더라도 의도된 배치인지, 읽기 좋은 결과인지는 추가 판단이 필요하다. 시스템 폰트가 실제로 대체됐는지도 아직 판별하지 못한다.</li>
+<li><strong>백업과 복구의 내구성</strong>: 로컬 백업은 구현했지만, 장애 시 기록 순서와 파일 저장 보장, 외부 복제와 보존 정책, 복원 훈련은 더 검증해야 한다.</li>
+<li><strong>출력과 배포</strong>: 병합 PDF와 PPTX는 아직 지원하지 않는다. 외부 배포 전에는 의존성과 에셋의 고지·사용 조건도 점검해야 한다.</li>
+</ul>
+<p>자동 검사가 통과했다고 문서의 내용과 시각적 완성도까지 모두 검증됐다는 뜻은 아니다. 무엇을 기계적으로 확인할 수 있고 어디에 사람의 판단이 필요한지 구분하면서 검사 범위를 넓혀가려 한다.</p>
+<h2>앞으로의 방향</h2>
+<p>우선은 독립적인 Visual Editor로서 편집·저장·검사 흐름을 안정시키는 데 집중한다. 이후에는 Code Flow Lens에서 관찰한 화면을 수정이 필요할 때 편집기로 넘기고, 변경 결과를 검토한 뒤 돌아오는 연결도 검토하고 있다. 이 연계는 아직 구현하지 않았다.</p>
+<p>최종적으로는 로컬 자료를 바탕으로 문서를 만들고, 사람이 필요한 부분을 직접 고친 뒤에도 에이전트가 작업을 이어갈 수 있는 환경을 만들고 싶다. 특정 편집기를 사용하는 것보다 <strong>사람과 에이전트 사이에서 작업 상태가 끊기지 않는 것</strong>이 이 프로젝트의 기준이다.</p>
+</div></article></section></main>
+  <footer class="site-footer"><div class="shell footer-inner"><p>© 2026 euoom</p></div></footer>
+</body>
+</html>
