@@ -117,6 +117,22 @@ a { color: inherit; }
 .markdown-body ul, .markdown-body ol { margin: 0 0 24px; padding-left: 24px; }
 .markdown-body li { margin: 6px 0; }
 .markdown-body a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.endnote-preview {
+  position: fixed;
+  z-index: 50;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 6px 20px #0003;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
 .markdown-body blockquote { margin: 28px 0; padding: 3px 0 3px 20px; border-left: 2px solid var(--accent); color: var(--muted); }
 .markdown-body blockquote p:last-child { margin-bottom: 0; }
 .markdown-body hr { margin: 46px 0; border: 0; border-top: 1px solid var(--line); }

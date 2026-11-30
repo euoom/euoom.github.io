@@ -125,10 +125,12 @@ def render_markdown(source: str) -> str:
 
     def stash_youtube(match: re.Match) -> str:
         video_id = match.group(1)
+        start = match.group(2)
+        start_query = f"?start={start}" if start else ""
         index = len(youtube_blocks)
         youtube_blocks.append(
             '<div class="video-embed"><iframe '
-            f'src="https://www.youtube-nocookie.com/embed/{video_id}" '
+            f'src="https://www.youtube-nocookie.com/embed/{video_id}{start_query}" '
             'title="YouTube 영상" loading="lazy" '
             'referrerpolicy="strict-origin-when-cross-origin" '
             'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" '
@@ -137,7 +139,12 @@ def render_markdown(source: str) -> str:
         return f"\nEUOOMYOUTUBEBLOCK{index}\n"
 
     # Explicit video directive only; arbitrary HTML/iframes remain disabled.
-    source = re.sub(r"(?m)^\[youtube:(?:https?://(?:www\.)?youtube\.com/watch\?v=|https?://youtu\.be/)?([A-Za-z0-9_-]{11})\]\s*$", stash_youtube, source)
+    source = re.sub(
+        r"(?m)^\[youtube:(?:https?://(?:www\.)?youtube\.com/watch\?v=|https?://youtu\.be/)?"
+        r"([A-Za-z0-9_-]{11})(?: start=([0-9]+))?\]\s*$",
+        stash_youtube,
+        source,
+    )
 
     def stash_mermaid(match: re.Match) -> str:
         index = len(mermaid_blocks)
@@ -146,6 +153,17 @@ def render_markdown(source: str) -> str:
 
     source = re.sub(r"```mermaid\s*\n(.*?)```", stash_mermaid, source, flags=re.DOTALL)
     rendered = MD.render(source)
+    # Endnotes use ordinary Markdown links so their text remains readable in other editors.
+    rendered = re.sub(
+        r'<a href="#endnote-([1-9]\d*)">\[\1\]</a>',
+        r'<sup><a href="#endnote-\1" aria-label="미주 \1">[\1]</a></sup>',
+        rendered,
+    )
+    rendered = re.sub(
+        r'<li><a href="#endnote-([1-9]\d*)">\1</a> ',
+        r'<li id="endnote-\1">',
+        rendered,
+    )
     def size_slide_comparison(match: re.Match) -> str:
         table = match.group(0)
         headings = [html.unescape(re.sub(r"<[^>]+>", "", value)).strip()
@@ -197,11 +215,11 @@ def post_page(post: dict) -> str:
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
-  <link rel="stylesheet" href="/styles.css?v=4" />
+  <link rel="stylesheet" href="/styles.css?v=5" />
   <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
-  <script defer src="/post.js"></script>
+  <script defer src="/post.js?v=20261130-1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
