@@ -222,6 +222,35 @@
     "weekly_budget": null,
     "has_plan": false,
     "month": "",
+    "weeks": [],
+    "kind": "article",
+    "project_period": "",
+    "project_status": "",
+    "project": "",
+    "activity_date": "2026-10-31",
+    "question_id": "",
+    "attempt": 1,
+    "topics": [],
+    "aliases": [],
+    "section": "events",
+    "slug": "youngja-cinema-wedding",
+    "route": "event/2026-10-31/youngja-cinema-wedding",
+    "title": "영자의 영화관 결혼식 — 하객의 시선",
+    "date": "2026-10-31",
+    "tags": [
+      "회고",
+      "결혼식",
+      "일상"
+    ],
+    "summary": "영화관에서 열린 결혼식. 지정 좌석과 선명한 영상·음향이 인상적이었지만, 무대 위 신랑과 신부의 시선에서는 어떨지 궁금했다.",
+    "icon": "🎬",
+    "featured": false,
+    "project_url": ""
+  },
+  {
+    "weekly_budget": null,
+    "has_plan": false,
+    "month": "",
     "weeks": [
       "2026-W44"
     ],
