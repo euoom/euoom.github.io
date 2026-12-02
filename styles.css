@@ -151,6 +151,11 @@ a { color: inherit; }
   border-radius: 10px;
   background: var(--surface);
 }
+[data-theme="light"] .markdown-body p:has(> img[src$=".svg"]:only-child) > img {
+  background: #0c0c0b;
+  border-color: #d6d6d0;
+  filter: invert(0.92) hue-rotate(180deg) contrast(1.06);
+}
 .markdown-body p:has(> img[alt="《시대예보: 수고인류의 시간》 표지"]) { text-align: center; }
 .markdown-body img[alt="《시대예보: 수고인류의 시간》 표지"] { display: block; width: min(260px, 70%); margin-inline: auto; }
 .markdown-body .video-embed { position: relative; width: 100%; aspect-ratio: 16 / 9; margin: 24px 0 12px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #000; }
