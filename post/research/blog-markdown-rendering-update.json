@@ -1,0 +1,31 @@
+{
+  "weekly_budget": null,
+  "has_plan": false,
+  "month": "",
+  "weeks": [],
+  "kind": "article",
+  "project_period": "",
+  "project_status": "",
+  "project": "",
+  "activity_date": "",
+  "question_id": "",
+  "attempt": 1,
+  "topics": [],
+  "aliases": [],
+  "section": "notes",
+  "slug": "blog-markdown-rendering-update",
+  "route": "research/blog-markdown-rendering-update",
+  "title": "[표현기능|업데이트] 수식, 콜아웃, 다이어그램, 그리고 강조 문법",
+  "date": "2026-12-03",
+  "tags": [
+    "블로그",
+    "Markdown",
+    "KaTeX",
+    "SVG"
+  ],
+  "summary": "앞으로 블로그 글에서 활용할 수 있도록 Obsidian 콜아웃, KaTeX 수식, 정적 SVG 다이어그램, 형광펜 및 시맨틱 텍스트 강조 문법을 추가했습니다.",
+  "icon": "✨",
+  "featured": false,
+  "project_url": "",
+  "content": "블로그에 기술 리서치나 프로젝트 회고를 기록하다 보면, 단순한 텍스트와 코드 블록만으로는 흐름이나 핵심 포인트를 전달하기 아쉬울 때가 많았다. 수식이 깨지거나, 아키텍처 구조를 설명하기 위해 매번 별도 이미지를 캡처해 올리는 과정도 번거로웠다.\n\n이번에 정적 빌드 파이프라인(`sync-posts.py`)과 스타일시트를 손보면서, 앞으로 이 블로그의 글들에서 직접 만나볼 수 있는 **다섯 가지 시각적 표현 기능**을 새로 추가했다.\n\n## 1. 핵심을 짚어주는 콜아웃 카드\n\n글을 읽다가 요약이나 주의사항, 팁처럼 흐름에서 한 번 분리해 짚어줘야 하는 내용은 Obsidian 스타일의 콜아웃(`> [!type]`)으로 담을 수 있게 되었다.\n\n> [!summary] 한눈에 보는 요약\n> 정적 빌드 시점에 `> [!type]` 블록을 전용 카드로 변환한다. 로컬 노트 환경(Obsidian)과 웹 블로그 양쪽에서 이질감 없이 깔끔하게 읽힌다.\n\n> [!tip] 수식과 코드도 자연스럽게\n> 콜아웃 카드 안에서도 인라인 수식 $O(n \\log n)$ 이나 `inline_code` 강조를 그대로 함께 쓸 수 있다.\n\n> [!warning] 다크 · 라이트 테마 대응\n> 상단 테마 전환(`☀ / ☾`)을 눌러도 테두리와 배경의 대비가 무너지지 않도록 두 테마 모두에 맞춰 색상을 조율했다.\n\n> [!danger] 정적 SVG 보안 검증\n> `<script>`나 이벤트 핸들러가 섞인 비정적 SVG는 빌드 단계에서 자동으로 걸러내 안전하게 정적 서빙한다.\n\n## 2. 깨짐 없는 KaTeX 수학 수식\n\n알고리즘의 시간 복잡도나 손실 함수, 통계 식을 설명할 때 아래첨자(`_`)나 위첨자(`^`)가 마크다운 기울임꼴로 오인되어 깨지는 문제를 막고 KaTeX 렌더링을 적용했다.\n\n문장 속 인라인 수식은 $x_1^2 + x_2^2 = r^2$ 이나 $\\alpha_t = \\frac{\\eta}{\\sqrt{t + \\epsilon}}$ 처럼 자연스럽게 녹아들고, 본문 중 `$100`이나 `$50` 같은 일반 금액 표기는 수식으로 잘못 변환되지 않는다.\n\n긴 수식은 별도의 수식 블록으로 중앙 정렬되어 깔끔하게 표시된다.\n\n$$\n\\mathcal{L}(\\theta) = -\\frac{1}{N} \\sum_{i=1}^{N} \\left[ y_i \\log \\hat{y}_i + (1 - y_i) \\log (1 - \\hat{y}_i) \\right] + \\lambda \\|\\theta\\|_2^2\n$$\n\n적분이나 행렬 표기도 그대로 표현할 수 있다.\n\n$$\n\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}, \\qquad A = \\begin{pmatrix} 1 & \\rho \\\\ \\rho & 1 \\end{pmatrix}\n$$\n\n## 3. 본문 안에 바로 그리는 정적 SVG 다이어그램\n\n간단한 파이프라인이나 상태 전이 흐름은 외부 툴을 거치지 않고 마크다운의 `svg` 코드 블록으로 바로 그려 넣을 수 있다. 현재 테마의 글자색(`currentColor`)을 그대로 물려받기 때문에 다크 모드와 라이트 모드 모두에 자연스럽게 어우러진다.\n\n```svg\n<svg viewBox=\"0 0 640 160\" xmlns=\"http://www.w3.org/2000/svg\">\n  <defs>\n    <marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"currentColor\"/>\n    </marker>\n  </defs>\n  <rect x=\"20\" y=\"42\" width=\"160\" height=\"76\" rx=\"10\" fill=\"#64748b\" fill-opacity=\"0.14\" stroke=\"#64748b\" stroke-width=\"1.5\"/>\n  <text x=\"100\" y=\"75\" font-size=\"14\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"currentColor\">KB Markdown</text>\n  <text x=\"100\" y=\"97\" font-size=\"11\" text-anchor=\"middle\" fill=\"#8b949e\">Callout · TeX · SVG</text>\n\n  <line x1=\"180\" y1=\"80\" x2=\"234\" y2=\"80\" stroke=\"currentColor\" stroke-width=\"1.5\" marker-end=\"url(#arrow)\"/>\n\n  <rect x=\"240\" y=\"42\" width=\"160\" height=\"76\" rx=\"10\" fill=\"#10A37F\" fill-opacity=\"0.14\" stroke=\"#10A37F\" stroke-width=\"1.5\"/>\n  <text x=\"320\" y=\"75\" font-size=\"14\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"currentColor\">sync-posts.py</text>\n  <text x=\"320\" y=\"97\" font-size=\"11\" text-anchor=\"middle\" fill=\"#10A37F\">정적 변환 및 검증</text>\n\n  <line x1=\"400\" y1=\"80\" x2=\"454\" y2=\"80\" stroke=\"currentColor\" stroke-width=\"1.5\" marker-end=\"url(#arrow)\"/>\n\n  <rect x=\"460\" y=\"42\" width=\"160\" height=\"76\" rx=\"10\" fill=\"#4285F4\" fill-opacity=\"0.14\" stroke=\"#4285F4\" stroke-width=\"1.5\"/>\n  <text x=\"540\" y=\"75\" font-size=\"14\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"currentColor\">GitHub Pages</text>\n  <text x=\"540\" y=\"97\" font-size=\"11\" text-anchor=\"middle\" fill=\"#4285F4\">완전 정적 서빙</text>\n</svg>\n```\n\n## 4. 에이전트 작업 아티팩트의 정적 이미지 자동 승격\n\n작업 과정에서 에이전트가 생성한 SVG 다이어그램을 노트에 붙여 두면, 블로그 빌드 시점에 해당 파일을 검증한 뒤 `images/generated/` 경로의 정적 자산으로 자동 복사하고 링크를 치환한다. 별도로 이미지를 추출해 경로를 고치는 수고 없이 로컬 초안을 그대로 발행할 수 있다.\n\n![Hermes Orchestrator 구조도](/images/generated/svg-eea6a03965a65a6c.svg)\n\n## 5. 형광펜과 시맨틱 텍스트 강조\n\n긴 문단 속에서 핵심 결론을 한눈에 짚거나, 상태·주의사항·개념어를 의미에 따라 구분할 수 있도록 형광펜 하이라이트와 구조적 텍스트 색상 문법을 추가했다.\n\n| 구분 | 작성 문법 (Markdown) | 실제 렌더링 결과 |\n| :--- | :--- | :--- |\n| **형광펜 (배경 하이라이트)** | `==핵심 문장 강조==` | ==핵심 문장 강조== |\n| **성공 / 긍정** | `[완료된 상태]{.green}` (또는 `{.accent}`) | [완료된 상태]{.green} |\n| **정보 / 참고** | `[배경 지식 및 참고]{.blue}` | [배경 지식 및 참고]{.blue} |\n| **주의 / 경고** | `[제약 사항 확인]{.amber}` | [제약 사항 확인]{.amber} |\n| **위험 / 오류** | `[차단 조건 및 오류]{.red}` | [차단 조건 및 오류]{.red} |\n| **핵심 개념** | `[아키텍처 키워드]{.purple}` | [아키텍처 키워드]{.purple} |\n| **보조 설명** | `[부연 주석 텍스트]{.muted}` | [부연 주석 텍스트]{.muted} |\n| **직접 HEX 지정** | `[커스텀 하늘색]{color=#38bdf8}` | [커스텀 하늘색]{color=#38bdf8} |\n| **KaTeX 수식 내 색상** | `$\\textcolor{#9ee493}{\\text{초록}} + \\textcolor{#60a5fa}{\\alpha} = \\textcolor{#f87171}{\\gamma}$` | $\\textcolor{#9ee493}{\\text{초록}} + \\textcolor{#60a5fa}{\\alpha} = \\textcolor{#f87171}{\\gamma}$ |\n\n앞으로 작성할 기술 리뷰, 아키텍처 정리, 회고 글에서는 이 요소들을 적극 활용해 조금 더 읽기 편하고 구조가 선명한 기록을 남길 예정이다."
+}

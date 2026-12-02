@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="앞으로 블로그 글에서 활용할 수 있도록 Obsidian 콜아웃, KaTeX 수식, 정적 SVG 다이어그램, 형광펜 및 시맨틱 텍스트 강조 문법을 추가했습니다." />
+  <meta name="author" content="euoom" />
+  <meta name="theme-color" content="#0b0d10" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="[표현기능|업데이트] 수식, 콜아웃, 다이어그램, 그리고 강조 문법" />
+  <meta property="og:description" content="앞으로 블로그 글에서 활용할 수 있도록 Obsidian 콜아웃, KaTeX 수식, 정적 SVG 다이어그램, 형광펜 및 시맨틱 텍스트 강조 문법을 추가했습니다." />
+  <meta property="og:url" content="https://euoom.github.io/post/research/blog-markdown-rendering-update/" />
+  <meta property="article:published_time" content="2026-12-03" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="canonical" href="https://euoom.github.io/post/research/blog-markdown-rendering-update/" />
+  <link rel="alternate" type="application/rss+xml" title="euoom — 블로그" href="https://euoom.github.io/feed.xml" />
+  <title>[표현기능|업데이트] 수식, 콜아웃, 다이어그램, 그리고 강조 문법 — euoom</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="/styles.css?v=6" />
+  <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="/calendar.js?v=20261101-1"></script>
+  <script defer src="/post.js?v=20261202-1"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <header class="site-header"><div class="shell header-inner"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">e.</span><span>euoom</span></a><nav class="site-nav" aria-label="주요 메뉴"><a href="/" class="nav-link">블로그</a><a href="https://github.com/euoom" class="nav-link" target="_blank" rel="noopener noreferrer">GitHub</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="테마 변경">☀</button></nav></div></header>
+  <main id="main" class="shell"><section class="post-detail active"><a class="back-link" href="/">← 블로그로 돌아가기</a><article><header><p class="article-kicker">✨ · 블로그 · Markdown · KaTeX · SVG</p><h1 class="article-title">[표현기능|업데이트] 수식, 콜아웃, 다이어그램, 그리고 강조 문법</h1><p class="article-summary">앞으로 블로그 글에서 활용할 수 있도록 Obsidian 콜아웃, KaTeX 수식, 정적 SVG 다이어그램, 형광펜 및 시맨틱 텍스트 강조 문법을 추가했습니다.</p><div class="article-meta"><time datetime="2026-12-03">2026-12-03</time></div></header><div class="markdown-body"><p>블로그에 기술 리서치나 프로젝트 회고를 기록하다 보면, 단순한 텍스트와 코드 블록만으로는 흐름이나 핵심 포인트를 전달하기 아쉬울 때가 많았다. 수식이 깨지거나, 아키텍처 구조를 설명하기 위해 매번 별도 이미지를 캡처해 올리는 과정도 번거로웠다.</p>
+<p>이번에 정적 빌드 파이프라인(<code>sync-posts.py</code>)과 스타일시트를 손보면서, 앞으로 이 블로그의 글들에서 직접 만나볼 수 있는 <strong>다섯 가지 시각적 표현 기능</strong>을 새로 추가했다.</p>
+<h2>1. 핵심을 짚어주는 콜아웃 카드</h2>
+<p>글을 읽다가 요약이나 주의사항, 팁처럼 흐름에서 한 번 분리해 짚어줘야 하는 내용은 Obsidian 스타일의 콜아웃(<code>&gt; [!type]</code>)으로 담을 수 있게 되었다.</p>
+<aside class="callout-card callout-summary" data-callout="summary"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✦</span><strong class="callout-title">한눈에 보는 요약</strong></div><div class="callout-body"><p>정적 빌드 시점에 <code>&gt; [!type]</code> 블록을 전용 카드로 변환한다. 로컬 노트 환경(Obsidian)과 웹 블로그 양쪽에서 이질감 없이 깔끔하게 읽힌다.</p>
+</div></aside>
+<aside class="callout-card callout-tip" data-callout="tip"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✧</span><strong class="callout-title">수식과 코드도 자연스럽게</strong></div><div class="callout-body"><p>콜아웃 카드 안에서도 인라인 수식 <span class="math-inline">$O(n \log n)$</span> 이나 <code>inline_code</code> 강조를 그대로 함께 쓸 수 있다.</p>
+</div></aside>
+<aside class="callout-card callout-warning" data-callout="warning"><div class="callout-header"><span class="callout-icon" aria-hidden="true">▲</span><strong class="callout-title">다크 · 라이트 테마 대응</strong></div><div class="callout-body"><p>상단 테마 전환(<code>☀ / ☾</code>)을 눌러도 테두리와 배경의 대비가 무너지지 않도록 두 테마 모두에 맞춰 색상을 조율했다.</p>
+</div></aside>
+<aside class="callout-card callout-danger" data-callout="danger"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✕</span><strong class="callout-title">정적 SVG 보안 검증</strong></div><div class="callout-body"><p><code>&lt;script&gt;</code>나 이벤트 핸들러가 섞인 비정적 SVG는 빌드 단계에서 자동으로 걸러내 안전하게 정적 서빙한다.</p>
+</div></aside>
+<h2>2. 깨짐 없는 KaTeX 수학 수식</h2>
+<p>알고리즘의 시간 복잡도나 손실 함수, 통계 식을 설명할 때 아래첨자(<code>_</code>)나 위첨자(<code>^</code>)가 마크다운 기울임꼴로 오인되어 깨지는 문제를 막고 KaTeX 렌더링을 적용했다.</p>
+<p>문장 속 인라인 수식은 <span class="math-inline">$x_1^2 + x_2^2 = r^2$</span> 이나 <span class="math-inline">$\alpha_t = \frac{\eta}{\sqrt{t + \epsilon}}$</span> 처럼 자연스럽게 녹아들고, 본문 중 <code>$100</code>이나 <code>$50</code> 같은 일반 금액 표기는 수식으로 잘못 변환되지 않는다.</p>
+<p>긴 수식은 별도의 수식 블록으로 중앙 정렬되어 깔끔하게 표시된다.</p>
+<div class="math-block">$$\mathcal{L}(\theta) = -\frac{1}{N} \sum_{i=1}^{N} \left[ y_i \log \hat{y}_i + (1 - y_i) \log (1 - \hat{y}_i) \right] + \lambda \|\theta\|_2^2$$</div>
+<p>적분이나 행렬 표기도 그대로 표현할 수 있다.</p>
+<div class="math-block">$$\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}, \qquad A = \begin{pmatrix} 1 &amp; \rho \\ \rho &amp; 1 \end{pmatrix}$$</div>
+<h2>3. 본문 안에 바로 그리는 정적 SVG 다이어그램</h2>
+<p>간단한 파이프라인이나 상태 전이 흐름은 외부 툴을 거치지 않고 마크다운의 <code>svg</code> 코드 블록으로 바로 그려 넣을 수 있다. 현재 테마의 글자색(<code>currentColor</code>)을 그대로 물려받기 때문에 다크 모드와 라이트 모드 모두에 자연스럽게 어우러진다.</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" width="640" height="160">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" />
+    </marker>
+  </defs>
+  <rect x="20" y="42" width="160" height="76" rx="10" fill="#64748b" fill-opacity="0.14" stroke="#64748b" stroke-width="1.5" />
+  <text x="100" y="75" font-size="14" font-weight="bold" text-anchor="middle" fill="currentColor">KB Markdown</text>
+  <text x="100" y="97" font-size="11" text-anchor="middle" fill="#8b949e">Callout · TeX · SVG</text>
+
+  <line x1="180" y1="80" x2="234" y2="80" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)" />
+
+  <rect x="240" y="42" width="160" height="76" rx="10" fill="#10A37F" fill-opacity="0.14" stroke="#10A37F" stroke-width="1.5" />
+  <text x="320" y="75" font-size="14" font-weight="bold" text-anchor="middle" fill="currentColor">sync-posts.py</text>
+  <text x="320" y="97" font-size="11" text-anchor="middle" fill="#10A37F">정적 변환 및 검증</text>
+
+  <line x1="400" y1="80" x2="454" y2="80" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)" />
+
+  <rect x="460" y="42" width="160" height="76" rx="10" fill="#4285F4" fill-opacity="0.14" stroke="#4285F4" stroke-width="1.5" />
+  <text x="540" y="75" font-size="14" font-weight="bold" text-anchor="middle" fill="currentColor">GitHub Pages</text>
+  <text x="540" y="97" font-size="11" text-anchor="middle" fill="#4285F4">완전 정적 서빙</text>
+</svg></figure>
+<h2>4. 에이전트 작업 아티팩트의 정적 이미지 자동 승격</h2>
+<p>작업 과정에서 에이전트가 생성한 SVG 다이어그램을 노트에 붙여 두면, 블로그 빌드 시점에 해당 파일을 검증한 뒤 <code>images/generated/</code> 경로의 정적 자산으로 자동 복사하고 링크를 치환한다. 별도로 이미지를 추출해 경로를 고치는 수고 없이 로컬 초안을 그대로 발행할 수 있다.</p>
+<p><img src="/images/generated/svg-eea6a03965a65a6c.svg" alt="Hermes Orchestrator 구조도" /></p>
+<h2>5. 형광펜과 시맨틱 텍스트 강조</h2>
+<p>긴 문단 속에서 핵심 결론을 한눈에 짚거나, 상태·주의사항·개념어를 의미에 따라 구분할 수 있도록 형광펜 하이라이트와 구조적 텍스트 색상 문법을 추가했다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">구분</th>
+<th style="text-align:left">작성 문법 (Markdown)</th>
+<th style="text-align:left">실제 렌더링 결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>형광펜 (배경 하이라이트)</strong></td>
+<td style="text-align:left"><code>==핵심 문장 강조==</code></td>
+<td style="text-align:left"><mark class="hl">핵심 문장 강조</mark></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>성공 / 긍정</strong></td>
+<td style="text-align:left"><code>[완료된 상태]{.green}</code> (또는 <code>{.accent}</code>)</td>
+<td style="text-align:left"><span class="text-green">완료된 상태</span></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>정보 / 참고</strong></td>
+<td style="text-align:left"><code>[배경 지식 및 참고]{.blue}</code></td>
+<td style="text-align:left"><span class="text-blue">배경 지식 및 참고</span></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>주의 / 경고</strong></td>
+<td style="text-align:left"><code>[제약 사항 확인]{.amber}</code></td>
+<td style="text-align:left"><span class="text-amber">제약 사항 확인</span></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>위험 / 오류</strong></td>
+<td style="text-align:left"><code>[차단 조건 및 오류]{.red}</code></td>
+<td style="text-align:left"><span class="text-red">차단 조건 및 오류</span></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>핵심 개념</strong></td>
+<td style="text-align:left"><code>[아키텍처 키워드]{.purple}</code></td>
+<td style="text-align:left"><span class="text-purple">아키텍처 키워드</span></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>보조 설명</strong></td>
+<td style="text-align:left"><code>[부연 주석 텍스트]{.muted}</code></td>
+<td style="text-align:left"><span class="text-muted">부연 주석 텍스트</span></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>직접 HEX 지정</strong></td>
+<td style="text-align:left"><code>[커스텀 하늘색]{color=#38bdf8}</code></td>
+<td style="text-align:left"><span style="color:#38bdf8">커스텀 하늘색</span></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>KaTeX 수식 내 색상</strong></td>
+<td style="text-align:left"><code>$\textcolor{#9ee493}{\text{초록}} + \textcolor{#60a5fa}{\alpha} = \textcolor{#f87171}{\gamma}$</code></td>
+<td style="text-align:left"><span class="math-inline">$\textcolor{#9ee493}{\text{초록}} + \textcolor{#60a5fa}{\alpha} = \textcolor{#f87171}{\gamma}$</span></td>
+</tr>
+</tbody>
+</table>
+<p>앞으로 작성할 기술 리뷰, 아키텍처 정리, 회고 글에서는 이 요소들을 적극 활용해 조금 더 읽기 편하고 구조가 선명한 기록을 남길 예정이다.</p>
+</div></article></section></main>
+  <footer class="site-footer"><div class="shell footer-inner"><p>© 2026 euoom</p></div></footer>
+</body>
+</html>

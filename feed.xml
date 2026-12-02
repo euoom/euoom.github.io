@@ -5,11 +5,25 @@
   <description>만들고, 실험하고, 배운 것을 기록하는 기술 아카이브.</description>
   <language>ko</language>
   <item>
+    <title>[표현기능|업데이트] 수식, 콜아웃, 다이어그램, 그리고 강조 문법</title>
+    <link>https://euoom.github.io/post/research/blog-markdown-rendering-update/</link>
+    <guid isPermaLink="true">https://euoom.github.io/post/research/blog-markdown-rendering-update/</guid>
+    <pubDate>Thu, 03 Dec 2026 00:00:00 +0900</pubDate>
+    <description>앞으로 블로그 글에서 활용할 수 있도록 Obsidian 콜아웃, KaTeX 수식, 정적 SVG 다이어그램, 형광펜 및 시맨틱 텍스트 강조 문법을 추가했습니다.</description>
+  </item>
+  <item>
     <title>[독후감] 한국은 어떻게 제조 강국이 되었나</title>
     <link>https://euoom.github.io/post/research/manufacturing-and-learning-in-the-ai-era/</link>
     <guid isPermaLink="true">https://euoom.github.io/post/periodic/weekly/manufacturing-and-learning-in-the-ai-era/</guid>
     <pubDate>Mon, 30 Nov 2026 00:00:00 +0900</pubDate>
     <description>《한국은 어떻게 제조 강국이 되었나》를 읽고, 믿고 맡길 수 있다는 것이 제조 현장과 AI 시대를 살아갈 청년에게 어떤 의미인지 생각했다.</description>
+  </item>
+  <item>
+    <title>AI 시대, 학생들은 왜 학습을 해야 할까</title>
+    <link>https://euoom.github.io/post/periodic/weekly/earning-trust-in-the-ai-era/</link>
+    <guid isPermaLink="true">https://euoom.github.io/post/periodic/weekly/earning-trust-in-the-ai-era/</guid>
+    <pubDate>Mon, 30 Nov 2026 00:00:00 +0900</pubDate>
+    <description>AI가 답을 내주는 시대에 학생들이 왜 학습해야 하는지, 스스로 판단하고 결과에 책임지는 태도가 어떻게 신뢰로 이어지는지 생각했다.</description>
   </item>
   <item>
     <title>다크 팩토리(Dark Factory)</title>
