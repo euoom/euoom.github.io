@@ -184,6 +184,78 @@ a { color: inherit; }
 
 .mermaid { margin: 34px 0; overflow-x: auto; text-align: center; }
 
+.svg-diagram {
+  margin: 34px 0;
+  padding: 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow-x: auto;
+  text-align: center;
+}
+.svg-diagram svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+.math-block {
+  margin: 26px 0;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow-x: auto;
+  text-align: center;
+}
+.math-inline .katex { font-size: 1.02em; }
+
+.callout-card {
+  --callout-color: var(--accent);
+  margin: 24px 0;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--callout-color);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.callout-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--callout-color);
+  font-size: 14px;
+}
+.callout-icon { font-family: var(--font-mono); font-size: 13px; line-height: 1; }
+.callout-title { font-weight: 600; letter-spacing: -0.01em; }
+.callout-body > :first-child { margin-top: 0; }
+.callout-body > :last-child { margin-bottom: 0; }
+.callout-info, .callout-note { --callout-color: #60a5fa; }
+.callout-summary, .callout-abstract, .callout-tldr, .callout-tip, .callout-hint { --callout-color: var(--accent); }
+.callout-important { --callout-color: #c084fc; }
+.callout-warning, .callout-caution { --callout-color: #f59e0b; }
+.callout-danger { --callout-color: #f87171; }
+.callout-quote { --callout-color: var(--muted); }
+
+mark.hl {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.text-accent, .text-green { color: var(--accent); }
+.text-blue { color: #60a5fa; }
+.text-amber { color: #f59e0b; }
+.text-red { color: #f87171; }
+.text-purple { color: #c084fc; }
+.text-muted { color: var(--muted); }
+[data-theme="light"] .text-blue { color: #2563eb; }
+[data-theme="light"] .text-amber { color: #d97706; }
+[data-theme="light"] .text-red { color: #dc2626; }
+[data-theme="light"] .text-purple { color: #7c3aed; }
+
 .site-footer { border-top: 1px solid var(--line); color: var(--subtle); }
 .footer-inner { display: flex; justify-content: space-between; gap: 20px; padding: 28px 0 44px; font: 11px var(--font-mono); }
 .footer-inner p { margin: 0; }

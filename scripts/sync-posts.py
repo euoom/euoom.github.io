@@ -15,6 +15,13 @@ from pathlib import Path
 from urllib.parse import urlparse
 from xml.sax.saxutils import escape as xml_escape
 
+import base64
+import binascii
+import hashlib
+import math
+import shutil
+from urllib.parse import unquote, unquote_to_bytes
+from xml.etree import ElementTree
 import yaml
 from markdown_it import MarkdownIt
 
@@ -23,11 +30,30 @@ SITE_ROOT = SCRIPT_ROOT.parent
 CONFIG_FILE = SCRIPT_ROOT / "config.json"
 POSTS_OUTPUT_DIR = SITE_ROOT / "post"
 INDEX_OUTPUT_FILE = SITE_ROOT / "posts.json"
+GENERATED_IMAGES_DIR = SITE_ROOT / "images" / "generated"
 SITE_URL = "https://euoom.github.io"
 SITE_TITLE = "euoom — 블로그"
 SITE_DESCRIPTION = "만들고, 실험하고, 배운 것을 기록하는 기술 아카이브."
 
 MD = MarkdownIt("commonmark", {"html": False, "linkify": True, "typographer": False}).enable("table")
+
+GATEWAY_ARTIFACTS_ROOT = Path.home() / ".local" / "state" / "euoom-ai-gateway" / "artifacts"
+SVG_NAMESPACE = "{http://www.w3.org/2000/svg}"
+SVG_STATIC_ELEMENTS = frozenset({
+    "svg", "g", "defs", "title", "desc", "rect", "circle", "ellipse", "line",
+    "polyline", "polygon", "path", "text", "tspan", "textPath", "use", "symbol",
+    "marker", "clipPath", "mask", "pattern", "linearGradient", "radialGradient", "stop",
+})
+CALLOUT_ICONS = {
+    "note": "◈", "summary": "✦", "abstract": "✦", "tldr": "✦", "info": "ℹ",
+    "tip": "✧", "hint": "✧", "important": "!", "warning": "▲", "caution": "▲",
+    "danger": "✕", "example": "▸", "quote": "”",
+}
+CALLOUT_TITLES = {
+    "note": "Note", "summary": "Summary", "abstract": "Abstract", "tldr": "TL;DR", "info": "Info",
+    "tip": "Tip", "hint": "Hint", "important": "Important", "warning": "Warning", "caution": "Caution",
+    "danger": "Danger", "example": "Example", "quote": "Quote",
+}
 
 
 def load_source() -> Path:
@@ -180,7 +206,132 @@ def budget_gauge(budget):
 <div class="budget-info"><p class="budget-eyebrow">WEEKLY BUDGET</p><div class="budget-detail" aria-live="polite" aria-atomic="true"><h3 data-budget-label>주간 시간 예산</h3><p class="budget-value"><strong data-budget-hours>{capacity:g}</strong><span>시간</span></p><p class="budget-share" data-budget-share>{len(items)}개 활동에 {total:g}시간 배정</p></div><div class="budget-controls" aria-label="시간 배분 항목 선택">{''.join(controls)}</div></div></section>{table}'''
 
 
-def build_post(source: Path, source_dir: Path) -> dict:
+def sanitize_static_svg(raw: str | bytes) -> str | None:
+    """Validate and normalize static SVG markup, stripping unsafe tags/attributes."""
+    try:
+        source = raw.decode("utf-8") if isinstance(raw, bytes) else raw
+        source = source.strip()
+        if not source or re.search(r"<!\s*(?:doctype|entity)|<\?xml-stylesheet", source, re.IGNORECASE):
+            return None
+        root = ElementTree.fromstring(source)
+    except (UnicodeError, ElementTree.ParseError):
+        return None
+    if root.tag != SVG_NAMESPACE + "svg":
+        return None
+
+    for element in root.iter():
+        if not element.tag.startswith(SVG_NAMESPACE) or element.tag[len(SVG_NAMESPACE):] not in SVG_STATIC_ELEMENTS:
+            return None
+        for name, value in element.attrib.items():
+            local_name = name.rsplit("}", 1)[-1].lower()
+            if local_name.startswith("on") or local_name == "base":
+                return None
+            if local_name == "href" and not re.fullmatch(r"#[\w.:-]+", value):
+                return None
+            if local_name == "style" and re.search(r"[@\\]|/\*|url\s*\(", value, re.IGNORECASE):
+                return None
+            if re.search(r"url\s*\(", value, re.IGNORECASE) and not re.fullmatch(
+                r"url\(\s*#[\w.:-]+\s*\)", value, re.IGNORECASE,
+            ):
+                return None
+
+    view_box = re.split(r"[\s,]+", root.get("viewBox", "").strip())
+    if len(view_box) == 4:
+        try:
+            width, height = map(float, view_box[2:])
+            if all(math.isfinite(v) and 0 < v <= 32768 for v in (width, height)):
+                for axis, size in (("width", width), ("height", height)):
+                    current = root.get(axis, "").strip()
+                    if not current or current.endswith("%") or current.lower() == "auto":
+                        root.set(axis, f"{size:g}")
+        except ValueError:
+            pass
+
+    ElementTree.register_namespace("", "http://www.w3.org/2000/svg")
+    return ElementTree.tostring(root, encoding="unicode")
+
+
+def materialize_static_assets(body: str, source_file: Path, source_dir: Path, generated_dir: Path | None = None) -> str:
+    """Promote local gateway SVGs, SVG data URLs, and relative KB images into static site assets."""
+    out_dir = generated_dir if generated_dir is not None else GENERATED_IMAGES_DIR
+
+    def write_generated_svg(data: bytes) -> str | None:
+        cleaned = sanitize_static_svg(data)
+        if cleaned is None:
+            return None
+        encoded = cleaned.encode("utf-8")
+        digest = hashlib.sha256(encoded).hexdigest()[:16]
+        filename = f"svg-{digest}.svg"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        target = out_dir / filename
+        if not target.exists():
+            target.write_bytes(encoded)
+        return f"/images/generated/{filename}"
+
+    def replace_data_svg(match: re.Match) -> str:
+        alt = match.group("alt")
+        payload = match.group("data")
+        try:
+            raw = base64.b64decode(payload, validate=True) if match.group("base64") else unquote_to_bytes(payload)
+        except (binascii.Error, ValueError):
+            return match.group(0)
+        public_path = write_generated_svg(raw)
+        return f"![{alt}]({public_path})" if public_path else match.group(0)
+
+    body = re.sub(
+        r"!\[(?P<alt>[^\]]*)\]\(<?data:image/svg\+xml(?:;charset=utf-8)?(?P<base64>;base64)?,(?P<data>[^\s<>)]+)>?\)",
+        replace_data_svg,
+        body,
+        flags=re.IGNORECASE,
+    )
+
+    def replace_gateway_svg(match: re.Match) -> str:
+        alt = match.group("alt")
+        filename = match.group("filename")
+        artifact_file = GATEWAY_ARTIFACTS_ROOT / "browser-svg" / filename
+        if not artifact_file.is_file():
+            return match.group(0)
+        public_path = write_generated_svg(artifact_file.read_bytes())
+        return f"![{alt}]({public_path})" if public_path else match.group(0)
+
+    body = re.sub(
+        r"!\[(?P<alt>[^\]]*)\]\(https?://(?:127\.0\.0\.1|localhost)(?::[0-9]+)?/v1/browser-svg/(?P<filename>data-[a-f0-9]{16}\.svg)(?:\?[^)]*)?\)",
+        replace_gateway_svg,
+        body,
+    )
+
+    def replace_relative_image(match: re.Match) -> str:
+        alt = match.group("alt")
+        raw_path = match.group("path").strip()
+        if raw_path.startswith(("/", "http://", "https://", "data:", "#")):
+            return match.group(0)
+        candidate = (source_file.parent / unquote(raw_path)).resolve()
+        kb_root = source_dir.parent.parent.resolve()
+        try:
+            candidate.relative_to(kb_root)
+        except ValueError:
+            return match.group(0)
+        if not candidate.is_file():
+            return match.group(0)
+        ext = candidate.suffix.lower()
+        if ext == ".svg":
+            public_path = write_generated_svg(candidate.read_bytes())
+            return f"![{alt}]({public_path})" if public_path else match.group(0)
+        if ext in {".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif"}:
+            digest = hashlib.sha256(candidate.read_bytes()).hexdigest()[:16]
+            filename = f"{candidate.stem}-{digest}{ext}"
+            out_dir.mkdir(parents=True, exist_ok=True)
+            target = out_dir / filename
+            if not target.exists():
+                shutil.copy2(candidate, target)
+            return f"![{alt}](/images/generated/{filename})"
+        return match.group(0)
+
+    body = re.sub(r"!\[(?P<alt>[^\]]*)\]\((?P<path>[^)\s]+)\)", replace_relative_image, body)
+    return body
+
+
+def build_post(source: Path, source_dir: Path, generated_dir: Path | None = None) -> dict:
     meta, body = parse_frontmatter(source.read_text(encoding="utf-8"))
     slug = str(meta.get("slug") or source.stem).strip()
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
@@ -226,6 +377,7 @@ def build_post(source: Path, source_dir: Path) -> dict:
     weeks = list(dict.fromkeys(weeks))
     if section == "weekly" and not weeks:
         raise ValueError("weekly reflections require explicit ISO weeks; date is the publication date, not necessarily the review period")
+    body = materialize_static_assets(body, source, source_dir, generated_dir=generated_dir)
     return {
         "weekly_budget": normalize_budget(meta.get("weekly_budget")),
         "has_plan": entry_kind == "plan" and any(
@@ -257,9 +409,157 @@ def build_post(source: Path, source_dir: Path) -> dict:
     }
 
 
+def _extract_callouts(source: str) -> tuple[str, list[str]]:
+    """Convert Obsidian-style callouts (> [!type] Optional Title) into stashed card HTML."""
+    lines = source.splitlines()
+    out_lines: list[str] = []
+    callout_blocks: list[str] = []
+    i = 0
+    in_fence = False
+    while i < len(lines):
+        line = lines[i]
+        if re.match(r"^\s*```", line):
+            in_fence = not in_fence
+            out_lines.append(line)
+            i += 1
+            continue
+        if not in_fence:
+            match = re.match(r"^>\s*\[!([A-Za-z0-9_-]+)\](?:[+-])?(?:\s+(.*))?$", line)
+            if match:
+                raw_type = match.group(1).lower()
+                kind = raw_type if raw_type in CALLOUT_TITLES else "note"
+                custom_title = (match.group(2) or "").strip()
+                title_text = custom_title or CALLOUT_TITLES.get(raw_type, raw_type.capitalize())
+                icon = CALLOUT_ICONS.get(raw_type, "◈")
+                inner_lines: list[str] = []
+                i += 1
+                while i < len(lines) and re.match(r"^>", lines[i]):
+                    stripped = re.sub(r"^>\s?", "", lines[i])
+                    inner_lines.append(stripped)
+                    i += 1
+                inner_md = "\n".join(inner_lines).strip()
+                inner_html = render_markdown(inner_md) if inner_md else ""
+                card_html = (
+                    f'<aside class="callout-card callout-{html.escape(kind, quote=True)}" data-callout="{html.escape(kind, quote=True)}">'
+                    f'<div class="callout-header"><span class="callout-icon" aria-hidden="true">{icon}</span>'
+                    f'<strong class="callout-title">{html.escape(title_text)}</strong></div>'
+                    f'{f"<div class=\"callout-body\">{inner_html}</div>" if inner_html else ""}'
+                    "</aside>"
+                )
+                index = len(callout_blocks)
+                callout_blocks.append(card_html)
+                out_lines.append(f"\nEUOOMCALLOUTBLOCK{index}\n")
+                continue
+        out_lines.append(line)
+        i += 1
+    return "\n".join(out_lines), callout_blocks
+
+
+TEXT_COLOR_CLASSES = frozenset({"accent", "green", "blue", "amber", "red", "purple", "muted"})
+
+
+def _stash_inline_highlights(source: str) -> tuple[str, list[str]]:
+    """Convert ==highlight== and Pandoc-style [text]{.color} spans into safe HTML."""
+    fenced_blocks: list[str] = []
+    inline_spans: list[str] = []
+
+    def stash_fence(match: re.Match) -> str:
+        idx = len(fenced_blocks)
+        fenced_blocks.append(match.group(0))
+        return f"EUOOMHLFENCE{idx}END"
+
+    protected = re.sub(r"```.*?```|`[^`\n]+`", stash_fence, source, flags=re.DOTALL)
+
+    def restore_fences(raw: str) -> str:
+        for idx, code in enumerate(fenced_blocks):
+            raw = raw.replace(f"EUOOMHLFENCE{idx}END", code)
+        return raw
+
+    def stash_color_span(match: re.Match) -> str:
+        text = restore_fences(match.group(1))
+        attr = match.group(2).strip()
+        idx = len(inline_spans)
+        if attr.startswith("."):
+            cls = attr[1:].lower()
+            if cls not in TEXT_COLOR_CLASSES:
+                return match.group(0)
+            inline_spans.append(f'<span class="text-{cls}">{MD.renderInline(text)}</span>')
+        else:
+            color_match = re.fullmatch(r"color\s*=\s*(#[0-9a-fA-F]{3,8})", attr)
+            if not color_match:
+                return match.group(0)
+            inline_spans.append(f'<span style="color:{color_match.group(1)}">{MD.renderInline(text)}</span>')
+        return f"EUOOMINLINESPAN{idx}END"
+
+    protected = re.sub(
+        r"\[([^\]\n]+?)\]\{(\.[a-zA-Z-]+|color\s*=\s*#[0-9a-fA-F]{3,8})\}",
+        stash_color_span,
+        protected,
+    )
+
+    def stash_highlight(match: re.Match) -> str:
+        text = restore_fences(match.group(1))
+        idx = len(inline_spans)
+        inline_spans.append(f'<mark class="hl">{MD.renderInline(text)}</mark>')
+        return f"EUOOMINLINESPAN{idx}END"
+
+    protected = re.sub(
+        r"(?<!\\)==(?!\s)([^=\n]+?)(?<!\s)(?<!\\)==",
+        stash_highlight,
+        protected,
+    )
+
+    protected = restore_fences(protected)
+
+    return protected, inline_spans
+
+
+def _stash_math(source: str) -> tuple[str, list[str]]:
+    """Protect $$...$$ and $...$ math expressions from markdown-it emphasis/escaping."""
+    fenced_blocks: list[str] = []
+    math_blocks: list[str] = []
+
+    def stash_fence(match: re.Match) -> str:
+        idx = len(fenced_blocks)
+        fenced_blocks.append(match.group(0))
+        return f"EUOOMCODEFENCE{idx}END"
+
+    protected = re.sub(r"```.*?```|`[^`\n]+`", stash_fence, source, flags=re.DOTALL)
+
+    def stash_display_math(match: re.Match) -> str:
+        expr = match.group(1).strip()
+        if not expr:
+            return match.group(0)
+        idx = len(math_blocks)
+        math_blocks.append(f'<div class="math-block">$${html.escape(expr)}$$</div>')
+        return f"\nEUOOMMATHBLOCK{idx}END\n"
+
+    protected = re.sub(r"\$\$(.+?)\$\$", stash_display_math, protected, flags=re.DOTALL)
+
+    def stash_inline_math(match: re.Match) -> str:
+        expr = match.group(1)
+        idx = len(math_blocks)
+        math_blocks.append(f'<span class="math-inline">${html.escape(expr)}$</span>')
+        return f"EUOOMMATHINLINE{idx}END"
+
+    protected = re.sub(
+        r"(?<!\\)(?<!\$)\$(?!\s)((?:[^$\n]|\n(?!\s*\n))+?)(?<!\s)(?<!\\)\$(?!\d)",
+        stash_inline_math,
+        protected,
+    )
+
+    for idx, code in enumerate(fenced_blocks):
+        protected = protected.replace(f"EUOOMCODEFENCE{idx}END", code)
+
+    return protected, math_blocks
+
+
 def render_markdown(source: str) -> str:
     mermaid_blocks: list[str] = []
+    svg_blocks: list[str] = []
     youtube_blocks: list[str] = []
+
+    source, callout_blocks = _extract_callouts(source)
 
     def stash_youtube(match: re.Match) -> str:
         video_id = match.group(1)
@@ -290,6 +590,20 @@ def render_markdown(source: str) -> str:
         return f"\nEUOOMMERMAIDBLOCK{index}\n"
 
     source = re.sub(r"```mermaid\s*\n(.*?)```", stash_mermaid, source, flags=re.DOTALL)
+
+    def stash_svg(match: re.Match) -> str:
+        raw_svg = match.group(1).strip()
+        cleaned = sanitize_static_svg(raw_svg)
+        index = len(svg_blocks)
+        if cleaned is not None:
+            svg_blocks.append(f'<figure class="svg-diagram">{cleaned}</figure>')
+        else:
+            svg_blocks.append(f"<pre><code>{html.escape(raw_svg)}</code></pre>")
+        return f"\nEUOOMSVGBLOCK{index}\n"
+
+    source = re.sub(r"```svg\s*\n(.*?)```", stash_svg, source, flags=re.DOTALL)
+    source, math_blocks = _stash_math(source)
+    source, inline_spans = _stash_inline_highlights(source)
     rendered = MD.render(source)
     # Endnotes use ordinary Markdown links so their text remains readable in other editors.
     rendered = re.sub(
@@ -317,8 +631,18 @@ def render_markdown(source: str) -> str:
             f"<p>EUOOMMERMAIDBLOCK{index}</p>",
             f'<div class="mermaid">{diagram}</div>',
         )
+    for index, diagram in enumerate(svg_blocks):
+        rendered = rendered.replace(f"<p>EUOOMSVGBLOCK{index}</p>", diagram)
+    for index, card in enumerate(callout_blocks):
+        rendered = rendered.replace(f"<p>EUOOMCALLOUTBLOCK{index}</p>", card)
     for index, embed in enumerate(youtube_blocks):
         rendered = rendered.replace(f"<p>EUOOMYOUTUBEBLOCK{index}</p>", embed)
+    for index, span_html in enumerate(inline_spans):
+        rendered = rendered.replace(f"EUOOMINLINESPAN{index}END", span_html)
+    for index, math_html in enumerate(math_blocks):
+        rendered = rendered.replace(f"<p>EUOOMMATHBLOCK{index}END</p>", math_html)
+        rendered = rendered.replace(f"EUOOMMATHBLOCK{index}END", math_html)
+        rendered = rendered.replace(f"EUOOMMATHINLINE{index}END", math_html)
     return rendered
 
 
@@ -363,12 +687,15 @@ def post_page(post: dict) -> str:
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
-  <link rel="stylesheet" href="/styles.css?v=5" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="/styles.css?v=6" />
   <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <script defer src="/calendar.js?v=20261101-1"></script>
-  <script defer src="/post.js?v=20261130-1"></script>
+  <script defer src="/post.js?v=20261202-1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -433,7 +760,7 @@ def sync(source_dir: Path, clean: bool = True) -> int:
     owners = {}
     for source in sorted(source_dir.rglob("*.md")):
         try:
-            post = build_post(source, source_dir)
+            post = build_post(source, source_dir, generated_dir=GENERATED_IMAGES_DIR)
             if post["kind"] == "plan":
                 plan_key = "month:" + post["month"]
                 if plan_key in owners:

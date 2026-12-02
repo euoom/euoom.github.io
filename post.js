@@ -115,6 +115,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   if (window.Prism) Prism.highlightAll();
+  if (window.renderMathInElement) {
+    document.querySelectorAll(".markdown-body .math-block, .markdown-body .math-inline").forEach(el => {
+      renderMathInElement(el, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "$", right: "$", display: false },
+        ],
+        throwOnError: false,
+      });
+    });
+  }
   if (window.mermaid) {
     mermaid.initialize({ startOnLoad: false, theme: root.dataset.theme === "dark" ? "dark" : "default" });
     const nodes = document.querySelectorAll(".mermaid");
