@@ -139,6 +139,18 @@ a { color: inherit; }
 .markdown-body pre { overflow-x: auto; margin: 28px 0; padding: 18px 20px; border: 1px solid var(--line); border-radius: 9px; background: var(--code); font: 13px/1.65 var(--font-mono); }
 .markdown-body code:not(pre code) { padding: 2px 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--code); color: var(--accent); font: .86em var(--font-mono); }
 .markdown-body img { max-width: 100%; height: auto; border-radius: 8px; }
+.markdown-body p:has(> img:only-child) { text-align: center; margin: 28px 0; }
+.markdown-body p:has(> img[src$=".svg"]:only-child) > img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  padding: 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
 .markdown-body p:has(> img[alt="《시대예보: 수고인류의 시간》 표지"]) { text-align: center; }
 .markdown-body img[alt="《시대예보: 수고인류의 시간》 표지"] { display: block; width: min(260px, 70%); margin-inline: auto; }
 .markdown-body .video-embed { position: relative; width: 100%; aspect-ratio: 16 / 9; margin: 24px 0 12px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #000; }
