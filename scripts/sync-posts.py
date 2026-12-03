@@ -509,6 +509,57 @@ def _stash_inline_highlights(source: str) -> tuple[str, list[str]]:
         protected,
     )
 
+    punct_cls = r"[!\"#$%&'()+,\-./:;<=>?@\[\\\]^_{|}~”’」』】》〉]"
+
+    def make_cjk_emphasis_stasher(open_tag: str, close_tag: str):
+        def _stash(match: re.Match) -> str:
+            text = restore_fences(match.group(1))
+            idx = len(inline_spans)
+            inline_spans.append(f"{open_tag}{MD.renderInline(text)}{close_tag}")
+            return f"EUOOMINLINESPAN{idx}END"
+        return _stash
+
+    # CriticMarkup strikethrough: {--text--} -> <del>text</del>
+    # Keeps '~' and '~~' free for Korean range expressions (e.g. 10~20%).
+    protected = re.sub(
+        r"(?<!\\)\{--(?!\s)((?:(?!--\})[^\n])+?)(?<!\s)--\}",
+        make_cjk_emphasis_stasher("<del>", "</del>"),
+        protected,
+    )
+
+    # CommonMark rejects closing '*', '**', '***', '_', '__', '___' when preceded by ASCII/CJK
+    # punctuation and immediately followed by a Korean particle or word character.
+    protected = re.sub(
+        rf"(?<!\\)(?<!\*)\*\*\*(?!\s)((?:(?!\*\*\*)[^\n])+?{punct_cls})\*\*\*(?=[가-힣A-Za-z0-9])",
+        make_cjk_emphasis_stasher("<strong><em>", "</em></strong>"),
+        protected,
+    )
+    protected = re.sub(
+        rf"(?<!\\)(?<!\*)\*\*(?!\s)((?:(?!\*\*)[^\n])+?{punct_cls})\*\*(?=[가-힣A-Za-z0-9])",
+        make_cjk_emphasis_stasher("<strong>", "</strong>"),
+        protected,
+    )
+    protected = re.sub(
+        rf"(?<!\\)(?<!\*)\*(?!\s)(?!\*)((?:(?!\*)[^\n])+?{punct_cls})\*(?!\*)(?=[가-힣A-Za-z0-9])",
+        make_cjk_emphasis_stasher("<em>", "</em>"),
+        protected,
+    )
+    protected = re.sub(
+        rf"(?<!\\)(?<![A-Za-z0-9_])___(?!\s)((?:(?!___)[^\n])+?{punct_cls})___(?=[가-힣A-Za-z0-9])",
+        make_cjk_emphasis_stasher("<strong><em>", "</em></strong>"),
+        protected,
+    )
+    protected = re.sub(
+        rf"(?<!\\)(?<![A-Za-z0-9_])__(?!\s)((?:(?!__)[^\n])+?{punct_cls})__(?=[가-힣A-Za-z0-9])",
+        make_cjk_emphasis_stasher("<strong>", "</strong>"),
+        protected,
+    )
+    protected = re.sub(
+        rf"(?<!\\)(?<![A-Za-z0-9_])_(?!\s)(?!_)((?:(?!_)[^\n])+?{punct_cls})_(?!_)(?=[가-힣A-Za-z0-9])",
+        make_cjk_emphasis_stasher("<em>", "</em>"),
+        protected,
+    )
+
     protected = restore_fences(protected)
 
     return protected, inline_spans

@@ -33,7 +33,7 @@
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
   <header class="site-header"><div class="shell header-inner"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">e.</span><span>euoom</span></a><nav class="site-nav" aria-label="주요 메뉴"><a href="/" class="nav-link">블로그</a><a href="https://github.com/euoom" class="nav-link" target="_blank" rel="noopener noreferrer">GitHub</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="테마 변경">☀</button></nav></div></header>
   <main id="main" class="shell"><section class="post-detail active"><a class="back-link" href="/">← 블로그로 돌아가기</a><article><header><p class="article-kicker">✨ · 블로그 · Markdown · KaTeX · SVG</p><h1 class="article-title">[표현기능|업데이트] 수식, 콜아웃, 다이어그램, 그리고 강조 문법</h1><p class="article-summary">앞으로 블로그 글에서 활용할 수 있도록 Obsidian 콜아웃, KaTeX 수식, 정적 SVG 다이어그램, 형광펜 및 시맨틱 텍스트 강조 문법을 추가했습니다.</p><div class="article-meta"><time datetime="2026-12-03">2026-12-03</time></div></header><div class="markdown-body"><p>블로그에 기술 리서치나 프로젝트 회고를 기록하다 보면, 단순한 텍스트와 코드 블록만으로는 흐름이나 핵심 포인트를 전달하기 아쉬울 때가 많았다. 수식이 깨지거나, 아키텍처 구조를 설명하기 위해 매번 별도 이미지를 캡처해 올리는 과정도 번거로웠다.</p>
-<p>이번에 정적 빌드 파이프라인(<code>sync-posts.py</code>)과 스타일시트를 손보면서, 앞으로 이 블로그의 글들에서 직접 만나볼 수 있는 <strong>다섯 가지 시각적 표현 기능</strong>을 새로 추가했다.</p>
+<p>이번에 정적 빌드 파이프라인(<code>sync-posts.py</code>)과 스타일시트를 손보면서, 앞으로 이 블로그의 글들에서 직접 만나볼 수 있는 <strong>여섯 가지 시각적 표현·렌더링 개선 기능</strong>을 새로 추가했다.</p>
 <h2>1. 핵심을 짚어주는 콜아웃 카드</h2>
 <p>글을 읽다가 요약이나 주의사항, 팁처럼 흐름에서 한 번 분리해 짚어줘야 하는 내용은 Obsidian 스타일의 콜아웃(<code>&gt; [!type]</code>)으로 담을 수 있게 되었다.</p>
 <aside class="callout-card callout-summary" data-callout="summary"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✦</span><strong class="callout-title">한눈에 보는 요약</strong></div><div class="callout-body"><p>정적 빌드 시점에 <code>&gt; [!type]</code> 블록을 전용 카드로 변환한다. 로컬 노트 환경(Obsidian)과 웹 블로그 양쪽에서 이질감 없이 깔끔하게 읽힌다.</p>
@@ -133,6 +133,58 @@
 <td style="text-align:left"><strong>KaTeX 수식 내 색상</strong></td>
 <td style="text-align:left"><code>$\textcolor{#9ee493}{\text{초록}} + \textcolor{#60a5fa}{\alpha} = \textcolor{#f87171}{\gamma}$</code></td>
 <td style="text-align:left"><span class="math-inline">$\textcolor{#9ee493}{\text{초록}} + \textcolor{#60a5fa}{\alpha} = \textcolor{#f87171}{\gamma}$</span></td>
+</tr>
+</tbody>
+</table>
+<h2>6. 아스키 특수문자와 결합된 강조 문법 보정 및 취소선 분리</h2>
+<p>CommonMark 표준 마크다운 파서(<code>markdown-it</code>)는 닫는 강조 기호(<code>*</code>, <code>**</code>, <code>***</code>, <code>_</code>, <code>__</code>, <code>___</code>) 바로 앞에 괄호·따옴표·기호 같은 아스키 특수문자가 오고, 바로 뒤에 공백 없이 한국어 조사가 이어지면 강조 구문을 종료하지 못하는 제약이 있다. 예를 들어 <code>**사전학습(Pre-training)**과</code>나 <code>___RLVR(검증 가능 보상)___이</code>처럼 쓰면 강조가 적용되지 않고 기호가 본문에 그대로 노출된다.</p>
+<p>또한 한국어 문서에서는 <code>10~20%</code>, <code>3~5일</code>처럼 물결(<code>~</code>)을 범위 표기로 자주 쓰기 때문에, 물결 기반 취소선 대신 **CriticMarkup 방식의 <code>{--취소선--}</code>**을 전용 취소선 문법으로 분리했다.</p>
+<p>코드 블록·인라인 코드·수식은 그대로 보호한 상태에서, 아스키 특수문자로 끝나고 한글·영문·숫자가 바로 이어지는 <code>*</code>/<code>_</code> 계열 강조와 <code>{--...--}</code> 취소선을 전처리 단계에서 안정적으로 변환한다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">구분</th>
+<th style="text-align:left">작성 원문 (Markdown)</th>
+<th style="text-align:left">보정 전 (CommonMark 기본)</th>
+<th style="text-align:left">보정 후 (현재 블로그)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>굵게 (<code>**</code>) + 괄호</strong></td>
+<td style="text-align:left"><code>**사전학습(Pre-training)**과</code></td>
+<td style="text-align:left">**사전학습(Pre-training)**과</td>
+<td style="text-align:left"><strong>사전학습(Pre-training)</strong>과</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>굵게 (<code>__</code>) + 기호</strong></td>
+<td style="text-align:left"><code>__성공률 99.5%__를</code></td>
+<td style="text-align:left">__성공률 99.5%__를</td>
+<td style="text-align:left"><strong>성공률 99.5%</strong>를</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>기울임 (<code>*</code>) + 따옴표</strong></td>
+<td style="text-align:left"><code>*&quot;실시간 Rollout&quot;*으로</code></td>
+<td style="text-align:left">*&quot;실시간 Rollout&quot;*으로</td>
+<td style="text-align:left"><em>&quot;실시간 Rollout&quot;</em>으로</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>굵은 기울임 (<code>___</code>) + 괄호</strong></td>
+<td style="text-align:left"><code>___RLVR(검증 가능 보상)___이</code></td>
+<td style="text-align:left">___RLVR(검증 가능 보상)___이</td>
+<td style="text-align:left"><strong><em>RLVR(검증 가능 보상)</em></strong>이</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>취소선 (<code>{--...--}</code>)</strong></td>
+<td style="text-align:left"><code>{--기존 방식(v1)--}은 폐기</code></td>
+<td style="text-align:left">{--기존 방식(v1)--}은 폐기</td>
+<td style="text-align:left"><del>기존 방식(v1)</del>은 폐기</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>물결 범위 표기 보호</strong></td>
+<td style="text-align:left"><code>10~20%에서 30~40%로</code></td>
+<td style="text-align:left">취소선 오인 가능</td>
+<td style="text-align:left">10~20%에서 30~40%로</td>
 </tr>
 </tbody>
 </table>
