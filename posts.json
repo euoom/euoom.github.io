@@ -14,8 +14,8 @@
     "topics": [],
     "aliases": [],
     "section": "notes",
-    "slug": "llm-alignment-dpo-orpo-ppo-grpo",
-    "route": "research/llm-alignment-dpo-orpo-ppo-grpo",
+    "slug": "llm-training-strategy",
+    "route": "research/llm-training-strategy",
     "title": "[LLM|학습전략] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조",
     "date": "2026-12-04",
     "tags": [
