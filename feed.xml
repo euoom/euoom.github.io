@@ -5,6 +5,13 @@
   <description>만들고, 실험하고, 배운 것을 기록하는 기술 아카이브.</description>
   <language>ko</language>
   <item>
+    <title>[LLM|학습전략] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</title>
+    <link>https://euoom.github.io/post/research/llm-alignment-dpo-orpo-ppo-grpo/</link>
+    <guid isPermaLink="true">https://euoom.github.io/post/research/llm-alignment-dpo-orpo-ppo-grpo/</guid>
+    <pubDate>Fri, 04 Dec 2026 00:00:00 +0900</pubDate>
+    <description>LLM 직접 학습을 결정한 뒤 데이터 수집 협조를 요청하기 위한 기반 지식으로, 영어권에서 흔히 Alignment(정렬)로 묶이는 연구 시기별 LLM 학습 전략의 진화와 단계별 엑셀 데이터 구조를 정리합니다.</description>
+  </item>
+  <item>
     <title>[표현기능|업데이트] 수식, 콜아웃, 다이어그램, 그리고 강조 문법</title>
     <link>https://euoom.github.io/post/research/blog-markdown-rendering-update/</link>
     <guid isPermaLink="true">https://euoom.github.io/post/research/blog-markdown-rendering-update/</guid>

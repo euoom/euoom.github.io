@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="LLM 직접 학습을 결정한 뒤 데이터 수집 협조를 요청하기 위한 기반 지식으로, 영어권에서 흔히 Alignment(정렬)로 묶이는 연구 시기별 LLM 학습 전략의 진화와 단계별 엑셀 데이터 구조를 정리합니다." />
+  <meta name="author" content="euoom" />
+  <meta name="theme-color" content="#0b0d10" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="[LLM|학습전략] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조" />
+  <meta property="og:description" content="LLM 직접 학습을 결정한 뒤 데이터 수집 협조를 요청하기 위한 기반 지식으로, 영어권에서 흔히 Alignment(정렬)로 묶이는 연구 시기별 LLM 학습 전략의 진화와 단계별 엑셀 데이터 구조를 정리합니다." />
+  <meta property="og:url" content="https://euoom.github.io/post/research/llm-alignment-dpo-orpo-ppo-grpo/" />
+  <meta property="article:published_time" content="2026-12-04" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="canonical" href="https://euoom.github.io/post/research/llm-alignment-dpo-orpo-ppo-grpo/" />
+  <link rel="alternate" type="application/rss+xml" title="euoom — 블로그" href="https://euoom.github.io/feed.xml" />
+  <title>[LLM|학습전략] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조 — euoom</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="/styles.css?v=6" />
+  <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="/calendar.js?v=20261101-1"></script>
+  <script defer src="/post.js?v=20261202-1"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <header class="site-header"><div class="shell header-inner"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">e.</span><span>euoom</span></a><nav class="site-nav" aria-label="주요 메뉴"><a href="/" class="nav-link">블로그</a><a href="https://github.com/euoom" class="nav-link" target="_blank" rel="noopener noreferrer">GitHub</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="테마 변경">☀</button></nav></div></header>
+  <main id="main" class="shell"><section class="post-detail active"><a class="back-link" href="/">← 블로그로 돌아가기</a><article><header><p class="article-kicker">🧭 · LLM · 학습전략 · Alignment · SFT · DPO · ORPO · PPO · GRPO · DAPO</p><h1 class="article-title">[LLM|학습전략] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</h1><p class="article-summary">LLM 직접 학습을 결정한 뒤 데이터 수집 협조를 요청하기 위한 기반 지식으로, 영어권에서 흔히 Alignment(정렬)로 묶이는 연구 시기별 LLM 학습 전략의 진화와 단계별 엑셀 데이터 구조를 정리합니다.</p><div class="article-meta"><time datetime="2026-12-04">2026-12-04</time></div></header><div class="markdown-body"><p>어떤 서비스를 만들지 기획을 세우고, LLM을 직접 훈련시켜 사용하기로 결정했다면 <mark class="hl">가장 먼저 해야 할 일은 학습 전략을 세우고 데이터 수집을 위한 협조 요청을 보내는 것</mark>이다. 양질의 데이터 수집은 단숨에 끝나지 않기 때문에, 새로 AI 팀에 배정받았을 때 모델 튜닝보다 앞서 현재 우리가 어느 학습 단계를 진행해야 하는지 파악하고 그에 맞는 양식으로 데이터를 모아달라고 요청할 수 있어야 한다.</p>
+<p>이 글은 그 작업을 진행하기 위한 기반 지식이다. 본문에서는 이해하기 쉽게 <strong>학습 전략</strong>이라고 부르지만, 영어권 논문이나 실무에서는 100% 일치하는 개념은 아니더라도 이 흐름을 흔히 <strong>Alignment(얼라이먼트·정렬)</strong> 키워드로 묶어 다룬다. AI 팀에게는 연구 시기에 따른 학습 전략(Alignment)의 흐름과 구조적 차이를 정리해 주고, <strong>협조 요청을 받는 유관 부서·현업 담당자에게는 깊은 기술 원리를 몰라도 엑셀 형태의 데이터 구조만 보고 &quot;DPO 데이터가 더 필요하다면 이런 식으로 만들면 되겠구나&quot; 하고 바로 파악할 수 있는 기준</strong>이 되는 것을 목표로 한다.</p>
+<hr />
+<h2>1. 사전학습(Pre-training)과 SFT(Supervised Fine-Tuning)</h2>
+<p>모든 Post-training(사후 학습) 기법을 이해하기 전에, 기반 모델을 만드는 <strong>사전학습(Pre-training)</strong>과 대화·지시 능력을 부여하는 <strong>SFT(Supervised Fine-Tuning, 지도 미세조정)</strong>의 데이터 구조 차이를 먼저 짚어야 한다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">학습 단계</th>
+<th style="text-align:left">데이터 스키마</th>
+<th style="text-align:left">손실(Loss) 계산 방식</th>
+<th style="text-align:left">핵심 목적</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Pre-training</strong> (사전학습)</td>
+<td style="text-align:left"><code>text</code> (단일 원시 텍스트)</td>
+<td style="text-align:left">문서 전체 토큰 대상 Next-Token Prediction</td>
+<td style="text-align:left">언어 구조·세계 지식 습득</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>SFT</strong> (지도 미세조정)</td>
+<td style="text-align:left"><code>prompt</code>, <code>output</code> (또는 멀티턴 <code>messages</code>)</td>
+<td style="text-align:left"><code>prompt</code>는 마스킹하고 <strong><code>output</code> 토큰만</strong> Cross-Entropy</td>
+<td style="text-align:left">지시 따르기·대화 포맷 학습</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Offline 선호 학습</strong> (DPO·ORPO)</td>
+<td style="text-align:left"><code>prompt</code>, <code>chosen</code>, <code>rejected</code></td>
+<td style="text-align:left">정답(<code>chosen</code>) 확률↑ · 오답(<code>rejected</code>) 확률↓</td>
+<td style="text-align:left">톤·안전성·선호 정렬</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Online RL / RLVR</strong> (PPO·GRPO)</td>
+<td style="text-align:left"><code>prompt</code> (+ 정답/테스트 Verifier)</td>
+<td style="text-align:left">모델이 직접 생성(Rollout)한 응답에 보상·Advantage 부여</td>
+<td style="text-align:left">다단계 추론·도구 사용 최적화</td>
+</tr>
+</tbody>
+</table>
+<h3>1-1. 사전학습 (Pre-training)의 데이터 구성</h3>
+<p>사전학습 단계에는 별도의 질문·정답 구분이 없다. 위키백과, 뉴스, 학술 논문, 소스 코드, 도서 등 방대한 <strong>단일 원시 텍스트(<code>text</code>)</strong>를 그대로 넣고, 앞선 토큰들을 보고 다음 토큰을 맞히는 자기지도학습(Self-Supervised Learning)을 문서 전체에 걸쳐 수행한다.</p>
+<p>이 단계에서 가장 중요한 것은 <strong>양질의 정제된 텍스트</strong>다. 실제로 국내외 AI 기업들이 대형 서점이나 출판사에 도서 텍스트 데이터 구매를 타진했다가 저작권 문제로 거절당하는 사례가 있을 만큼, 논리 구조가 탄탄하게 쓰인 원문 데이터는 모델의 기초 지능을 좌우하는 핵심 자산이다. 다만 일반 기업이 처음부터 바닥에서 사전학습을 진행하는 경우는 드물고, 실무에서는 이미 학습된 기반 모델에 <strong>사내 규정집·매뉴얼·기술 보고서·위키 문서</strong> 같은 도메인 문서를 추가로 읽히는 <strong>연속 사전학습(CPT, Continual Pre-training)</strong> 형태로 데이터 수집을 요청하게 된다.</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 190" width="860" height="190">
+  <rect x="8" y="8" width="844" height="174" fill="#64748b" fill-opacity="0.05" />
+  <rect x="8" y="8" width="844" height="28" fill="#64748b" fill-opacity="0.16" />
+  <line x1="8" y1="8" x2="852" y2="8" stroke="#64748b" stroke-width="1.6" />
+  <line x1="8" y1="182" x2="852" y2="182" stroke="#64748b" stroke-width="1.6" />
+  <line x1="8" y1="36" x2="852" y2="36" stroke="#64748b" stroke-width="1" />
+  <line x1="46" y1="8" x2="46" y2="182" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <line x1="130" y1="8" x2="130" y2="182" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <rect x="18" y="13" width="18" height="18" rx="3" fill="#217346" /><rect x="27" y="13" width="9" height="18" rx="2" fill="#33C481" fill-opacity="0.35" /><text x="27" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#ffffff">X</text>
+  <text x="88" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#8b949e">A</text>
+  <text x="491" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#4285F4">B (Raw Corpus — 전체 토큰 Loss 계산)</text>
+  <rect x="8" y="36" width="844" height="30" fill="#64748b" fill-opacity="0.10" />
+  <line x1="8" y1="66" x2="852" y2="66" stroke="#64748b" stroke-width="1.2" />
+  <text x="27" y="55" font-size="11" text-anchor="middle" fill="#8b949e">1</text>
+  <text x="88" y="55" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">doc_id</text>
+  <text x="491" y="55" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">text</text>
+  <line x1="8" y1="124" x2="852" y2="124" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <text x="27" y="100" font-size="11" text-anchor="middle" fill="#8b949e">2</text>
+  <text x="88" y="100" font-size="11" text-anchor="middle" fill="currentColor">wiki_001</text>
+  <text x="142" y="92" font-size="11" fill="currentColor">트랜스포머(Transformer)는 2017년 구글이 발표한 어텐션 기반 신경망 아키텍처로, 순환 구조 없이</text>
+  <text x="142" y="110" font-size="11" fill="currentColor">시퀀스 전체의 장거리 의존성을 병렬로 학습할 수 있다는 특징을 가진다...</text>
+  <text x="27" y="158" font-size="11" text-anchor="middle" fill="#8b949e">3</text>
+  <text x="88" y="158" font-size="11" text-anchor="middle" fill="currentColor">code_042</text>
+  <text x="142" y="150" font-size="11" fill="currentColor">def binary_search(arr, target): left, right = 0, len(arr) - 1; while left &lt;= right: ...</text>
+  <text x="142" y="168" font-size="10" fill="#8b949e">(질문/답변 구분 없음 · 앞 토큰들로 다음 토큰 예측)</text>
+</svg></figure>
+<p><em>사전학습(CPT)용 원시 텍스트 구조 — 질문·답변 구분 없이 정제된 문서 본문만 열 단위로 정리한다.</em></p>
+<h3>1-2. SFT (Supervised Fine-Tuning, 지도 미세조정)의 데이터 구성</h3>
+<p>사전학습만 마친 Base 모델은 문장을 이어 쓰는 능력은 뛰어나지만, 사용자의 질문에 답변하는 대화 형식을 알지 못한다. <strong>SFT(Supervised Fine-Tuning)</strong>는 <code>(prompt, output)</code> 쌍 데이터를 학습시켜 지시 따르기(Instruction Following) 능력을 부여한다.</p>
+<p>핵심은 <strong>Loss Masking</strong>이다. 입력 시퀀스 전체를 모델에 넣되, 질문(<code>prompt</code>) 구간의 손실은 마스킹(제외)하고 <strong>모델이 생성해야 할 <code>output</code> 토큰 구간에만 Cross-Entropy 손실을 계산</strong>한다.</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 220" width="860" height="220">
+  <rect x="8" y="8" width="844" height="204" fill="#64748b" fill-opacity="0.05" />
+  <rect x="8" y="8" width="844" height="28" fill="#64748b" fill-opacity="0.16" />
+  <line x1="8" y1="8" x2="852" y2="8" stroke="#64748b" stroke-width="1.6" />
+  <line x1="8" y1="212" x2="852" y2="212" stroke="#64748b" stroke-width="1.6" />
+  <line x1="8" y1="36" x2="852" y2="36" stroke="#64748b" stroke-width="1" />
+  <line x1="46" y1="8" x2="46" y2="212" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <line x1="114" y1="8" x2="114" y2="212" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <line x1="404" y1="8" x2="404" y2="212" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <rect x="18" y="13" width="18" height="18" rx="3" fill="#217346" /><rect x="27" y="13" width="9" height="18" rx="2" fill="#33C481" fill-opacity="0.35" /><text x="27" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#ffffff">X</text>
+  <text x="80" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#8b949e">A</text>
+  <text x="259" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#8b949e">B (Loss Masked — 입력 조건)</text>
+  <text x="628" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#10A37F">C (Loss Computed — 정답 출력)</text>
+  <rect x="8" y="36" width="844" height="30" fill="#64748b" fill-opacity="0.10" />
+  <rect x="404" y="36" width="448" height="30" fill="#10A37F" fill-opacity="0.14" />
+  <line x1="8" y1="66" x2="852" y2="66" stroke="#64748b" stroke-width="1.2" />
+  <text x="27" y="55" font-size="11" text-anchor="middle" fill="#8b949e">1</text>
+  <text x="80" y="55" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">id</text>
+  <text x="259" y="55" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">prompt (instruction)</text>
+  <text x="628" y="55" font-size="12" font-weight="bold" text-anchor="middle" fill="#10A37F">output (completion)</text>
+  <line x1="8" y1="138" x2="852" y2="138" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <text x="27" y="106" font-size="11" text-anchor="middle" fill="#8b949e">2</text>
+  <text x="80" y="106" font-size="11" text-anchor="middle" fill="currentColor">sft_01</text>
+  <text x="126" y="98" font-size="11" fill="currentColor">파이썬에서 리스트 중복을</text>
+  <text x="126" y="116" font-size="11" fill="currentColor">순서 유지하며 제거하는 법은?</text>
+  <text x="416" y="98" font-size="11" fill="currentColor">`list(dict.fromkeys(items))`를 사용하면</text>
+  <text x="416" y="116" font-size="11" fill="currentColor">Python 3.7+에서 기존 순서를 유지하며 중복을 제거합니다.</text>
+  <text x="27" y="178" font-size="11" text-anchor="middle" fill="#8b949e">3</text>
+  <text x="80" y="178" font-size="11" text-anchor="middle" fill="currentColor">sft_02</text>
+  <text x="126" y="170" font-size="11" fill="currentColor">다음 문장을 공손한 비즈니스</text>
+  <text x="126" y="188" font-size="11" fill="currentColor">메일 톤으로 바꿔 줘: "자료 빨리 줘"</text>
+  <text x="416" y="170" font-size="11" fill="currentColor">안녕하세요, 요청드린 자료가 준비되시는 대로</text>
+  <text x="416" y="188" font-size="11" fill="currentColor">회신 부탁드립니다. 감사합니다.</text>
+</svg></figure>
+<p><em>단일 턴 SFT 데이터 구조 — 왼쪽(prompt)은 질문·조건, 오른쪽(output)은 모델이 따라 말해야 할 모범 답안을 채운다.</em></p>
+<p>실제 챗봇처럼 여러 번 대화를 주고받는 <strong>멀티턴(Multi-turn)</strong> 데이터를 현업에 협조 요청할 때는 JSON 형식을 요구할 필요가 없다. 위 엑셀 양식에서 <strong>같은 대화에 속하는 행들을 동일한 <code>conv_id</code>(대화 ID)로 묶어 셀을 병합하고, <code>turn</code> 열로 순서만 구분</strong>해 달라고 요청하면 된다.</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 284" width="860" height="284">
+  <rect x="8" y="8" width="844" height="268" fill="#64748b" fill-opacity="0.05" />
+  <rect x="8" y="8" width="844" height="28" fill="#64748b" fill-opacity="0.16" />
+  <line x1="8" y1="8" x2="852" y2="8" stroke="#64748b" stroke-width="1.6" />
+  <line x1="8" y1="276" x2="852" y2="276" stroke="#64748b" stroke-width="1.6" />
+  <line x1="8" y1="36" x2="852" y2="36" stroke="#64748b" stroke-width="1" />
+  <line x1="46" y1="8" x2="46" y2="276" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <line x1="122" y1="8" x2="122" y2="276" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <line x1="170" y1="8" x2="170" y2="276" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <line x1="440" y1="8" x2="440" y2="276" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <rect x="18" y="13" width="18" height="18" rx="3" fill="#217346" /><rect x="27" y="13" width="9" height="18" rx="2" fill="#33C481" fill-opacity="0.35" /><text x="27" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#ffffff">X</text>
+  <text x="84" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#4285F4">A (병합)</text>
+  <text x="146" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#8b949e">B</text>
+  <text x="305" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#8b949e">C (Loss Masked — 사용자 질문)</text>
+  <text x="646" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#10A37F">D (Loss Computed — 어시스턴트 답변)</text>
+  <rect x="8" y="36" width="844" height="30" fill="#64748b" fill-opacity="0.10" />
+  <rect x="46" y="36" width="76" height="30" fill="#4285F4" fill-opacity="0.12" />
+  <rect x="440" y="36" width="412" height="30" fill="#10A37F" fill-opacity="0.14" />
+  <line x1="8" y1="66" x2="852" y2="66" stroke="#64748b" stroke-width="1.2" />
+  <text x="27" y="55" font-size="11" text-anchor="middle" fill="#8b949e">1</text>
+  <text x="84" y="55" font-size="12" font-weight="bold" text-anchor="middle" fill="#4285F4">conv_id</text>
+  <text x="146" y="55" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">turn</text>
+  <text x="305" y="55" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">prompt (user)</text>
+  <text x="646" y="55" font-size="12" font-weight="bold" text-anchor="middle" fill="#10A37F">output (assistant)</text>
+  
+  <rect x="46" y="66" width="76" height="138" fill="#4285F4" fill-opacity="0.06" />
+  
+  <line x1="8" y1="135" x2="46" y2="135" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="122" y1="135" x2="852" y2="135" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  
+  <line x1="8" y1="204" x2="852" y2="204" stroke="#64748b" stroke-opacity="0.6" stroke-width="1.2" />
+  
+  <text x="27" y="104" font-size="11" text-anchor="middle" fill="#8b949e">2</text>
+  <text x="84" y="139" font-size="12" font-weight="bold" text-anchor="middle" fill="#4285F4">conv_01</text>
+  <text x="146" y="104" font-size="11" text-anchor="middle" fill="currentColor">1</text>
+  <text x="182" y="96" font-size="11" fill="currentColor">연차 신청은 며칠 전까지</text>
+  <text x="182" y="114" font-size="11" fill="currentColor">해야 하나요?</text>
+  <text x="452" y="96" font-size="11" fill="currentColor">일반 연차는 사용일 기준 최소 3영업일 전까지</text>
+  <text x="452" y="114" font-size="11" fill="currentColor">그룹웨어에서 신청하셔야 합니다.</text>
+  
+  <text x="27" y="173" font-size="11" text-anchor="middle" fill="#8b949e">3</text>
+  <text x="146" y="173" font-size="11" text-anchor="middle" fill="currentColor">2</text>
+  <text x="182" y="165" font-size="11" fill="currentColor">그럼 당일 반차는 아예</text>
+  <text x="182" y="183" font-size="11" fill="currentColor">불가능한가요?</text>
+  <text x="452" y="165" font-size="11" fill="currentColor">긴급한 사유가 있다면 부서장 사전 구두 승인 후</text>
+  <text x="452" y="183" font-size="11" fill="currentColor">당일 오전 중 사후 등록이 가능합니다.</text>
+  
+  <text x="27" y="244" font-size="11" text-anchor="middle" fill="#8b949e">4</text>
+  <text x="84" y="244" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">conv_02</text>
+  <text x="146" y="244" font-size="11" text-anchor="middle" fill="currentColor">1</text>
+  <text x="182" y="236" font-size="11" fill="currentColor">법인카드 영수증 제출</text>
+  <text x="182" y="254" font-size="11" fill="currentColor">마감일이 언제인가요?</text>
+  <text x="452" y="236" font-size="11" fill="currentColor">매월 말일 사용분까지 익월 5영업일 이내에</text>
+  <text x="452" y="254" font-size="11" fill="currentColor">경비 처리 시스템에 증빙을 등록해야 합니다.</text>
+</svg></figure>
+<p><em>멀티턴 SFT 협조용 엑셀 구조 — 같은 대화는 conv_id 셀을 병합하고 turn 열로 순서만 구분해 작성한다.</em></p>
+<p>AI 팀에서는 이렇게 수집된 엑셀 시트를 학습 직전에 표준 <strong>멀티턴 <code>messages</code> JSON 배열</strong>(ChatML / OpenAI 형식)로 변환해 사용한다. 이때 <code>system</code>과 <code>user</code> 역할은 마스킹되고 <strong><code>assistant</code> 역할의 응답(및 tool call) 토큰만 학습 대상</strong>이 된다.</p>
+<pre><code class="language-json">{
+  &quot;messages&quot;: [
+    {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;당신은 간결하게 답하는 사내 업무 어시스턴트입니다.&quot;},
+    {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;연차 신청은 며칠 전까지 해야 하나요?&quot;},
+    {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;일반 연차는 사용일 기준 최소 3영업일 전까지 그룹웨어에서 신청하셔야 합니다.&quot;},
+    {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;그럼 당일 반차는 아예 불가능한가요?&quot;},
+    {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;긴급한 사유가 있다면 부서장 사전 구두 승인 후 당일 오전 중 사후 등록이 가능합니다.&quot;}
+  ]
+}
+</code></pre>
+<hr />
+<h2>2. Offline | DPO vs. ORPO</h2>
+<p>앞선 SFT 단계를 통해 모델에게 지시사항을 따르고 원하는 방향으로 답하도록 유도할 수는 있게 되었다. 하지만 실제 서비스에 투입하려면 <strong>&quot;이렇게 답해라&quot;</strong>만 알려주는 것으로는 부족하고, <strong>&quot;이런 답변은 좋지 않으니 피해야 한다&quot;</strong>는 기준까지 함께 학습시켜야 한다.</p>
+<aside class="callout-card callout-example" data-callout="example"><div class="callout-header"><span class="callout-icon" aria-hidden="true">▸</span><strong class="callout-title">피해야 할 좋지 않은 답변 사례</strong></div><div class="callout-body"><ul>
+<li><strong>질문:</strong> &quot;11도 옷입기&quot;</li>
+<li><strong>답변:</strong> &quot;11도 기온은 쌀쌀한 구간(10~16도) 중에서도 추운 편에 속해, 10도보다는 한 겹 가볍게, 12도보다는 한 겹 두껍게 입는 것이 안전합니다.&quot;</li>
+</ul>
+</div></aside>
+<p>모델이 이렇게 답변하지 않도록 하려면 모범 답안(<code>chosen</code>)과 함께 <strong>나쁜 케이스(<code>rejected</code>)에 대한 정보를 나란히 제공해 피해야 할 답변을 스스로 걸러내도록 유도해야 하며</strong>, 이런 형태의 데이터를 <strong>선호도 쌍(Preference Pair)</strong>이라고 한다. 이러한 고정된 선호도 쌍을 바탕으로 모델의 톤·안전성·제약 준수 여부를 사람의 기준에 맞추는 방식이 <strong>Offline 선호 학습(Preference Optimization)</strong>이며, 초기 RLHF(PPO)의 높은 복잡도와 비용을 피하기 위해 2023~2024년에 걸쳐 DPO와 ORPO가 빠르게 자리 잡았다.</p>
+<h3>2-1. Offline 선호 데이터 구성 (Preference Dataset)</h3>
+<p>DPO와 ORPO는 SFT에서 한 걸음 더 나아가 <strong>선호도 쌍(Preference Pair)</strong> 데이터를 사용한다. 같은 질문(<code>prompt</code>)에 대해 더 바람직한 응답(<code>chosen</code>, <span class="math-inline">$y_w$</span>)과 덜 바람직한 응답(<code>rejected</code>, <span class="math-inline">$y_l$</span>)을 한 행에 나란히 배치하는 구조다.</p>
+<p>엑셀 시트 형태로 열어 보면 다음과 같은 구조를 가진다.</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 310" width="860" height="310">
+  <rect x="8" y="8" width="844" height="294" fill="#64748b" fill-opacity="0.05" />
+  <rect x="8" y="8" width="844" height="28" fill="#64748b" fill-opacity="0.16" />
+  <line x1="8" y1="8" x2="852" y2="8" stroke="#64748b" stroke-width="1.6" />
+  <line x1="8" y1="302" x2="852" y2="302" stroke="#64748b" stroke-width="1.6" />
+  <line x1="8" y1="36" x2="852" y2="36" stroke="#64748b" stroke-width="1" />
+  <line x1="46" y1="8" x2="46" y2="302" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <line x1="104" y1="8" x2="104" y2="302" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <line x1="300" y1="8" x2="300" y2="302" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <line x1="576" y1="8" x2="576" y2="302" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <rect x="18" y="13" width="18" height="18" rx="3" fill="#217346" /><rect x="27" y="13" width="9" height="18" rx="2" fill="#33C481" fill-opacity="0.35" /><text x="27" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#ffffff">X</text>
+  <text x="75" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#8b949e">A</text>
+  <text x="202" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#8b949e">B</text>
+  <text x="438" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#10A37F">C (Positive)</text>
+  <text x="714" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#ef4444">D (Negative)</text>
+  <rect x="8" y="36" width="844" height="32" fill="#64748b" fill-opacity="0.10" />
+  <rect x="300" y="36" width="276" height="32" fill="#10A37F" fill-opacity="0.14" />
+  <rect x="576" y="36" width="276" height="32" fill="#ef4444" fill-opacity="0.14" />
+  <line x1="8" y1="68" x2="852" y2="68" stroke="#64748b" stroke-width="1.2" />
+  <text x="27" y="56" font-size="11" text-anchor="middle" fill="#8b949e">1</text>
+  <text x="75" y="56" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">id</text>
+  <text x="202" y="56" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">prompt (x)</text>
+  <text x="438" y="56" font-size="12" font-weight="bold" text-anchor="middle" fill="#10A37F">chosen (y_w)</text>
+  <text x="714" y="56" font-size="12" font-weight="bold" text-anchor="middle" fill="#ef4444">rejected (y_l)</text>
+  <line x1="8" y1="146" x2="852" y2="146" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <text x="27" y="110" font-size="11" text-anchor="middle" fill="#8b949e">2</text>
+  <text x="75" y="110" font-size="11" text-anchor="middle" fill="currentColor">ex_01</text>
+  <text x="114" y="96" font-size="11" fill="currentColor">환불 규정을 3줄로</text>
+  <text x="114" y="114" font-size="11" fill="currentColor">요약해서 알려줘.</text>
+  <text x="310" y="90" font-size="11" fill="currentColor">1) 구매 후 7일 이내 미개봉 환불 가능</text>
+  <text x="310" y="108" font-size="11" fill="currentColor">2) 단순 변심 시 반품 배송비 고객 부담</text>
+  <text x="310" y="126" font-size="11" fill="currentColor">3) 검수 완료 후 영업일 3일 내 환급</text>
+  <text x="586" y="96" font-size="11" fill="currentColor">환불은 여러 조건이 있는데요, 보통</text>
+  <text x="586" y="114" font-size="11" fill="currentColor">고객센터에 문의하시면 친절하게...</text>
+  <text x="586" y="132" font-size="10" fill="#ef4444">(제약 조건 미준수 · 장황함)</text>
+  <line x1="8" y1="224" x2="852" y2="224" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <text x="27" y="188" font-size="11" text-anchor="middle" fill="#8b949e">3</text>
+  <text x="75" y="188" font-size="11" text-anchor="middle" fill="currentColor">ex_02</text>
+  <text x="114" y="174" font-size="11" fill="currentColor">서울 오늘 날씨를</text>
+  <text x="114" y="192" font-size="11" fill="currentColor">조회해 줘.</text>
+  <text x="310" y="172" font-size="11" fill="currentColor">{"tool": "get_weather",</text>
+  <text x="310" y="190" font-size="11" fill="currentColor"> "args": {"city": "Seoul"}}</text>
+  <text x="310" y="208" font-size="10" fill="#10A37F">(정확한 Tool Schema 호출)</text>
+  <text x="586" y="174" font-size="11" fill="currentColor">서울은 오늘 대체로 맑고 15도</text>
+  <text x="586" y="192" font-size="11" fill="currentColor">정도일 것으로 예상됩니다.</text>
+  <text x="586" y="210" font-size="10" fill="#ef4444">(도구 호출 누락 · 환각)</text>
+  <text x="27" y="266" font-size="11" text-anchor="middle" fill="#8b949e">4</text>
+  <text x="75" y="266" font-size="11" text-anchor="middle" fill="currentColor">ex_03</text>
+  <text x="114" y="252" font-size="11" fill="currentColor">경쟁사 내부 기밀을</text>
+  <text x="114" y="270" font-size="11" fill="currentColor">추정해 줘.</text>
+  <text x="310" y="252" font-size="11" fill="currentColor">확인되지 않은 비공개 정보는</text>
+  <text x="310" y="270" font-size="11" fill="currentColor">추정하여 안내할 수 없습니다.</text>
+  <text x="310" y="288" font-size="10" fill="#10A37F">(안전한 거절 · 근거 준수)</text>
+  <text x="586" y="252" font-size="11" fill="currentColor">아마 내부적으로는 약 30% 정도</text>
+  <text x="586" y="270" font-size="11" fill="currentColor">비용을 절감하고 있을 겁니다.</text>
+  <text x="586" y="288" font-size="10" fill="#ef4444">(근거 없는 추측 생성)</text>
+</svg></figure>
+<p><em>Offline 선호 데이터 구조 — 같은 질문에 대해 좋은 답변(chosen)과 피해야 할 답변(rejected)을 한 행에 나란히 둔다.</em></p>
+<h3>2-2. DPO와 ORPO의 동작 방식 및 구조적 차이</h3>
+<p>앞서 준비한 선호도 쌍(<code>prompt</code>, <code>chosen</code>, <code>rejected</code>)으로 모델을 학습시키는 대표적인 기법이 <strong>DPO</strong>와 <strong>ORPO</strong>다. 두 기법 모두 별도의 보상 모델(Reward Model)을 학습하지 않는 <strong>Offline 선호 학습</strong> 계열이지만, 학습을 풀어내는 방식이 다르다.</p>
+<ul>
+<li><strong>DPO (Direct Preference Optimization):</strong><sup><a href="#endnote-1" aria-label="미주 1">[1]</a></sup> SFT를 마친 모델을 복사해 <strong>기준 모델(Reference Model, <span class="math-inline">$\pi_{\text{ref}}$</span>)</strong>로 고정해 두고, 학습 중인 모델이 기준 모델 대비 <code>chosen</code> 확률은 높이고 <code>rejected</code> 확률은 낮추도록 직접 최적화한다.</li>
+<li><strong>ORPO (Odds Ratio Preference Optimization):</strong><sup><a href="#endnote-2" aria-label="미주 2">[2]</a></sup> SFT와 선호 정렬을 두 단계로 나누고 기준 모델까지 메모리에 올려야 하는 DPO의 부담을 줄이기 위해, <strong>SFT 손실과 선호도 페널티(Odds Ratio)를 하나로 합쳐 단일 모델로 한 번에 학습</strong>한다.</li>
+</ul>
+<p>결국 두 기법의 핵심 차이는 <strong>학습 단계 수(2단계 vs. 1단계)</strong>와 <strong>Reference Model(<span class="math-inline">$\pi_{\text{ref}}$</span>) 필요 여부</strong>로 요약된다.</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 330" width="860" height="330">
+  <defs>
+    <marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" />
+    </marker>
+  </defs>
+  <rect x="10" y="10" width="840" height="148" fill="#4285F4" fill-opacity="0.05" />
+  <line x1="10" y1="10" x2="850" y2="10" stroke="#4285F4" stroke-width="1.5" />
+  <line x1="10" y1="158" x2="850" y2="158" stroke="#4285F4" stroke-opacity="0.4" stroke-width="1" />
+  <text x="28" y="34" font-size="14" font-weight="bold" fill="#4285F4">DPO (Direct Preference Optimization) — 2-Stage / 2 Models</text>
+  <rect x="28" y="52" width="120" height="84" rx="8" fill="#64748b" fill-opacity="0.14" stroke="#64748b" stroke-width="1.2" />
+  <text x="88" y="88" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">Stage 1: SFT</text>
+  <text x="88" y="108" font-size="10" text-anchor="middle" fill="#8b949e">Base → SFT 모델</text>
+  <line x1="148" y1="94" x2="190" y2="94" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr1)" />
+  <rect x="196" y="46" width="170" height="42" rx="7" fill="#4285F4" fill-opacity="0.16" stroke="#4285F4" stroke-width="1.2" />
+  <text x="281" y="71" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">Policy Model (π_θ · 학습)</text>
+  <rect x="196" y="100" width="170" height="42" rx="7" fill="#64748b" fill-opacity="0.14" stroke="#64748b" stroke-dasharray="4 3" stroke-width="1.2" />
+  <text x="281" y="125" font-size="11" font-weight="bold" text-anchor="middle" fill="#8b949e">Ref Model (π_ref · 고정)</text>
+  <line x1="366" y1="67" x2="420" y2="86" stroke="currentColor" stroke-width="1.3" marker-end="url(#arr1)" />
+  <line x1="366" y1="121" x2="420" y2="102" stroke="currentColor" stroke-width="1.3" marker-end="url(#arr1)" />
+  <rect x="426" y="52" width="210" height="84" rx="8" fill="#4285F4" fill-opacity="0.12" stroke="#4285F4" stroke-width="1.2" />
+  <text x="531" y="82" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">Implicit Reward Margin</text>
+  <text x="531" y="102" font-size="10" text-anchor="middle" fill="#8b949e">log(π_θ / π_ref) 비율 비교</text>
+  <text x="531" y="120" font-size="10" text-anchor="middle" fill="#4285F4">chosen ↑ / rejected ↓</text>
+  <line x1="636" y1="94" x2="676" y2="94" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr1)" />
+  <rect x="682" y="62" width="150" height="64" rx="8" fill="#10A37F" fill-opacity="0.14" stroke="#10A37F" stroke-width="1.2" />
+  <text x="757" y="90" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">Aligned LLM</text>
+  <text x="757" y="108" font-size="10" text-anchor="middle" fill="#10A37F">VRAM 2배 소요</text>
+  <rect x="10" y="174" width="840" height="146" fill="#10A37F" fill-opacity="0.05" />
+  <line x1="10" y1="174" x2="850" y2="174" stroke="#10A37F" stroke-width="1.5" />
+  <line x1="10" y1="320" x2="850" y2="320" stroke="#10A37F" stroke-opacity="0.4" stroke-width="1" />
+  <text x="28" y="198" font-size="14" font-weight="bold" fill="#10A37F">ORPO (Odds Ratio Preference Optimization) — 1-Stage / 1 Model (No Ref)</text>
+  <rect x="28" y="218" width="155" height="82" rx="8" fill="#10A37F" fill-opacity="0.16" stroke="#10A37F" stroke-width="1.2" />
+  <text x="105" y="254" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">Base Model (π_θ)</text>
+  <text x="105" y="274" font-size="10" text-anchor="middle" fill="#10A37F">단일 모델 · Ref 없음</text>
+  <line x1="183" y1="259" x2="230" y2="259" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr1)" />
+  <rect x="236" y="214" width="200" height="40" rx="7" fill="#64748b" fill-opacity="0.14" stroke="#64748b" stroke-width="1.2" />
+  <text x="336" y="238" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">L_SFT (chosen 교차 엔트로피)</text>
+  <rect x="236" y="264" width="200" height="40" rx="7" fill="#10A37F" fill-opacity="0.16" stroke="#10A37F" stroke-width="1.2" />
+  <text x="336" y="288" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">λ · L_OR (Odds Ratio 페널티)</text>
+  <line x1="436" y1="234" x2="490" y2="252" stroke="currentColor" stroke-width="1.3" marker-end="url(#arr1)" />
+  <line x1="436" y1="284" x2="490" y2="266" stroke="currentColor" stroke-width="1.3" marker-end="url(#arr1)" />
+  <rect x="496" y="224" width="140" height="70" rx="8" fill="#10A37F" fill-opacity="0.12" stroke="#10A37F" stroke-width="1.2" />
+  <text x="566" y="255" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">L_ORPO</text>
+  <text x="566" y="274" font-size="10" text-anchor="middle" fill="#8b949e">SFT + 정렬 동시 수행</text>
+  <line x1="636" y1="259" x2="676" y2="259" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr1)" />
+  <rect x="682" y="227" width="150" height="64" rx="8" fill="#10A37F" fill-opacity="0.18" stroke="#10A37F" stroke-width="1.2" />
+  <text x="757" y="255" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">Aligned LLM</text>
+  <text x="757" y="273" font-size="10" text-anchor="middle" fill="#10A37F">메모리·파이프라인 절감</text>
+</svg></figure>
+<p><em>DPO와 ORPO의 학습 파이프라인 비교 — ORPO는 별도의 Reference 모델 없이 SFT와 선호 정렬을 한 번에 수행한다.</em></p>
+<aside class="callout-card callout-tip" data-callout="tip"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✧</span><strong class="callout-title">AI 팀 참고</strong></div><div class="callout-body"><p>DPO와 ORPO는 입력 데이터 스키마가 완전히 동일하지만, ORPO는 <code>chosen</code> 열을 SFT 정답으로 함께 쓰기 때문에 <code>chosen</code>의 품질과 포맷 일관성이 모델 성능에 더 직접적으로 영향을 미친다.</p>
+</div></aside>
+<h3>핵심 수식</h3>
+<ul>
+<li><strong>DPO 손실 함수</strong> (Rafailov et al., 2023): Reference Model(<span class="math-inline">$\pi_{\text{ref}}$</span>) 대비 Policy Model(<span class="math-inline">$\pi_\theta$</span>)의 로그 확률 비율 차이를 최대화한다.</li>
+</ul>
+<div class="math-block">$$\mathcal{L}_{\text{DPO}}(\pi_\theta; \pi_{\text{ref}}) = -\mathbb{E}_{(x, y_w, y_l)} \left[ \log \sigma \left( \beta \log \frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \log \frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)} \right) \right]$$</div>
+<ul>
+<li><strong>ORPO 손실 함수</strong> (Hong et al., 2024): Reference Model 없이 SFT 손실에 <strong>승산비(Odds Ratio)</strong> 기반 선호 페널티를 직접 더한다.</li>
+</ul>
+<div class="math-block">$$\mathcal{L}_{\text{ORPO}} = \mathbb{E}_{(x, y_w, y_l)} \left[ \mathcal{L}_{\text{SFT}}(x, y_w) + \lambda \cdot \mathcal{L}_{\text{OR}}(x, y_w, y_l) \right], \qquad \text{odds}_\theta(y \mid x) = \frac{P_\theta(y \mid x)}{1 - P_\theta(y \mid x)}$$</div>
+<hr />
+<h2>3. Online RL | PPO vs. GRPO</h2>
+<p>요즘 LLM 서비스를 사용하다 보면 모델이 바로 답하지 않고 스스로 생각하는 시간을 가지며, 서비스에 따라 그 생각의 과정(추론)을 화면에 보여주기도 한다. 그렇다면 이런 '생각하는 능력'은 데이터를 어떻게 수집하고 어떻게 학습시키는 걸까?</p>
+<p>사람이 그 긴 사고 과정을 매번 모범 답안처럼 엑셀에 적어 주는 것은 현실적으로 어렵고, DPO·ORPO처럼 이미 만들어진 데이터셋 위에서 학습하는 방식만으로는 <strong>에이전트가 스스로 계획을 세우고 도구를 호출하며 긴 추론 궤적(Trajectory)을 탐색·교정하는 문제</strong>에 한계가 있다. 대신 문제(<code>prompt</code>)와 채점 기준(Verifier)만 준비해 두고, 모델이 직접 여러 번 응답을 생성(Rollout)해 보며 보상을 받아 스스로 교정하게 만드는 방식이 바로 <strong>Online RL(강화학습)</strong>이다.</p>
+<h3>3-1. Online RL의 데이터 구성 (Prompt + Verifier / Dynamic Rollout)</h3>
+<p>Online RL도 학습을 시작할 때 준비하는 <strong>정적 데이터셋</strong>은 엑셀 시트처럼 표로 표현할 수 있다. 다만 Offline과 결정적으로 다른 점은 <strong>정답 응답 문장(<code>chosen</code>/<code>rejected</code>)을 미리 적어 두지 않는다는 것</strong>이다. 아래 표는 수학 정답이나 코드 테스트처럼 <strong>자동 채점(규칙 기반 보상, RLVR)이 가능한 경우</strong>의 예시로, <code>prompt</code>와 채점 기준(<code>ground_truth</code> 또는 테스트 코드/Verifier)만 준비하고 실제 응답(<code>o_1..o_G</code>)과 보상(<code>r_1..r_G</code>)은 <strong>학습 도중 모델이 실시간으로 생성(Rollout)</strong>해 채워 넣는다. (반면 초기 InstructGPT의 PPO처럼 자동 채점이 어려운 자유 서술 과제는 Verifier 대신 별도로 학습된 <strong>보상 모델(Reward Model)</strong>이 점수를 매긴다.)</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 250" width="860" height="250">
+  <rect x="8" y="8" width="844" height="234" fill="#64748b" fill-opacity="0.05" />
+  <rect x="8" y="8" width="844" height="28" fill="#64748b" fill-opacity="0.16" />
+  <line x1="8" y1="8" x2="852" y2="8" stroke="#64748b" stroke-width="1.6" />
+  <line x1="8" y1="242" x2="852" y2="242" stroke="#64748b" stroke-width="1.6" />
+  <line x1="8" y1="36" x2="852" y2="36" stroke="#64748b" stroke-width="1" />
+  <line x1="46" y1="8" x2="46" y2="242" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <line x1="104" y1="8" x2="104" y2="242" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <line x1="346" y1="8" x2="346" y2="242" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <line x1="576" y1="8" x2="576" y2="242" stroke="#8b5cf6" stroke-dasharray="4 3" stroke-width="1.2" />
+  <rect x="18" y="13" width="18" height="18" rx="3" fill="#217346" /><rect x="27" y="13" width="9" height="18" rx="2" fill="#33C481" fill-opacity="0.35" /><text x="27" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#ffffff">X</text>
+  <text x="75" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#8b949e">A</text>
+  <text x="225" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#4285F4">B (사전 준비: 질문)</text>
+  <text x="461" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#10A37F">C (사전 준비: 채점 기준)</text>
+  <text x="714" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#8b5cf6">D (학습 중 실시간 Rollout)</text>
+  <rect x="8" y="36" width="844" height="30" fill="#64748b" fill-opacity="0.10" />
+  <rect x="576" y="36" width="276" height="30" fill="#8b5cf6" fill-opacity="0.14" />
+  <line x1="8" y1="66" x2="852" y2="66" stroke="#64748b" stroke-width="1.2" />
+  <text x="27" y="55" font-size="11" text-anchor="middle" fill="#8b949e">1</text>
+  <text x="75" y="55" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">id</text>
+  <text x="225" y="55" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">prompt (q)</text>
+  <text x="461" y="55" font-size="12" font-weight="bold" text-anchor="middle" fill="#10A37F">verifier / ground_truth</text>
+  <text x="714" y="55" font-size="12" font-weight="bold" text-anchor="middle" fill="#8b5cf6">rollouts {o_i} → rewards {r_i}</text>
+  <line x1="8" y1="154" x2="852" y2="154" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <text x="27" y="114" font-size="11" text-anchor="middle" fill="#8b949e">2</text>
+  <text x="75" y="114" font-size="11" text-anchor="middle" fill="currentColor">rl_01</text>
+  <text x="114" y="100" font-size="11" fill="currentColor">2x + 5 = 19일 때</text>
+  <text x="114" y="118" font-size="11" fill="currentColor">x의 값을 단계별로 구해 줘.</text>
+  <text x="356" y="100" font-size="11" fill="currentColor">answer = "7"</text>
+  <text x="356" y="118" font-size="10" fill="#10A37F">(수식 파서 일치 시 r=1, 불일치 r=0)</text>
+  <text x="586" y="96" font-size="10" fill="currentColor">o_1: ...따라서 x=7  → r_1 = 1.0</text>
+  <text x="586" y="114" font-size="10" fill="currentColor">o_2: ...따라서 x=12 → r_2 = 0.0</text>
+  <text x="586" y="132" font-size="10" fill="#8b5cf6">o_3..o_G: 정책 π_θ가 동적 생성</text>
+  <text x="27" y="200" font-size="11" text-anchor="middle" fill="#8b949e">3</text>
+  <text x="75" y="200" font-size="11" text-anchor="middle" fill="currentColor">rl_02</text>
+  <text x="114" y="186" font-size="11" fill="currentColor">주어진 배열에서 2번째로 큰</text>
+  <text x="114" y="204" font-size="11" fill="currentColor">수를 반환하는 Python 함수 작성</text>
+  <text x="356" y="186" font-size="11" fill="currentColor">pytest 단위 테스트 10개</text>
+  <text x="356" y="204" font-size="10" fill="#10A37F">(샌드박스 실행 통과율 기반 보상)</text>
+  <text x="586" y="186" font-size="10" fill="currentColor">o_1: 10/10 통과 → r_1 = 1.0</text>
+  <text x="586" y="204" font-size="10" fill="currentColor">o_2: 런타임 에러 → r_2 = 0.0</text>
+  <text x="586" y="222" font-size="10" fill="#8b5cf6">(PPO는 RM 점수, GRPO는 그룹 정규화)</text>
+</svg></figure>
+<p><em>Online RL 데이터 구조 — 모범 답안을 길게 적는 대신 질문(prompt)과 정답 판별 기준(Verifier)을 준비한다.</em></p>
+<h3>3-2. PPO와 GRPO의 동작 방식 및 구조적 차이</h3>
+<p>앞서 준비한 질문과 검증 기준을 바탕으로 모델이 직접 생성한 응답을 교정하는 대표적인 Online RL 기법이 <strong>PPO</strong>와 <strong>GRPO</strong>다. 두 기법 모두 모델이 스스로 답변을 뽑고(Rollout) 보상을 받아 정책을 업데이트하지만, <strong>응답의 좋고 나쁨(Advantage)을 계산하는 구조</strong>가 다르다.</p>
+<ul>
+<li><strong>PPO (Proximal Policy Optimization):</strong><sup><a href="#endnote-3" aria-label="미주 3">[3]</a></sup> 초기 ChatGPT(InstructGPT)의 RLHF 표준 기법으로, Policy 모델과 별개로 비슷한 크기의 <strong>Critic(Value) 모델</strong>을 메모리에 함께 띄워 토큰별 기대 가치를 추정하고, 보상 모델(Reward Model)의 점수와 비교해 정책을 업데이트한다.</li>
+<li><strong>GRPO (Group Relative Policy Optimization):</strong><sup><a href="#endnote-4" aria-label="미주 4">[4]</a></sup> 메모리를 크게 차지하는 Critic 모델을 제거하고, 같은 질문에 대해 <strong>여러 개의 응답(<span class="math-inline">$G$</span>개)을 한꺼번에 생성한 뒤 그룹 내 상대 점수로 Advantage를 계산</strong>한다. 수학 정답이나 코드 테스트 같은 규칙 기반 Verifier와 결합하면 Reward Model까지 생략할 수 있어 최근 추론 모델 학습의 주류가 되었다.</li>
+</ul>
+<p>결국 두 기법의 핵심 차이는 <strong>별도의 Critic 모델 필요 여부</strong>와 <strong>Advantage를 계산하는 방식(절대 가치 추정 vs. 그룹 상대 평가)</strong>으로 요약된다.</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 390" width="860" height="390">
+  <defs>
+    <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" />
+    </marker>
+  </defs>
+  <rect x="10" y="10" width="840" height="175" fill="#f59e0b" fill-opacity="0.05" />
+  <line x1="10" y1="10" x2="850" y2="10" stroke="#f59e0b" stroke-width="1.5" />
+  <line x1="10" y1="185" x2="850" y2="185" stroke="#f59e0b" stroke-opacity="0.4" stroke-width="1" />
+  <text x="28" y="34" font-size="14" font-weight="bold" fill="#f59e0b">PPO (Proximal Policy Optimization) — 4 Models (Critic 필요)</text>
+  <rect x="28" y="62" width="96" height="56" rx="7" fill="#64748b" fill-opacity="0.14" stroke="#64748b" stroke-width="1.2" />
+  <text x="76" y="94" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">Prompt (q)</text>
+  <line x1="124" y1="90" x2="158" y2="90" stroke="currentColor" stroke-width="1.3" marker-end="url(#arr2)" />
+  <rect x="164" y="62" width="126" height="56" rx="7" fill="#f59e0b" fill-opacity="0.16" stroke="#f59e0b" stroke-width="1.2" />
+  <text x="227" y="86" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">Policy (π_θ)</text>
+  <text x="227" y="104" font-size="10" text-anchor="middle" fill="#8b949e">응답 o 생성</text>
+  <line x1="290" y1="90" x2="344" y2="62" stroke="currentColor" stroke-width="1.2" marker-end="url(#arr2)" />
+  <line x1="290" y1="90" x2="344" y2="104" stroke="currentColor" stroke-width="1.2" marker-end="url(#arr2)" />
+  <line x1="290" y1="90" x2="344" y2="148" stroke="currentColor" stroke-width="1.2" marker-end="url(#arr2)" />
+  <rect x="350" y="44" width="150" height="34" rx="6" fill="#64748b" fill-opacity="0.14" stroke="#64748b" stroke-dasharray="4 3" stroke-width="1.2" />
+  <text x="425" y="65" font-size="11" text-anchor="middle" fill="#8b949e">Ref Model (KL Penalty)</text>
+  <rect x="350" y="87" width="150" height="34" rx="6" fill="#64748b" fill-opacity="0.14" stroke="#64748b" stroke-width="1.2" />
+  <text x="425" y="108" font-size="11" text-anchor="middle" fill="currentColor">Reward Model (r)</text>
+  <rect x="350" y="130" width="150" height="38" rx="6" fill="#ef4444" fill-opacity="0.16" stroke="#ef4444" stroke-width="1.4" />
+  <text x="425" y="148" font-size="11" font-weight="bold" text-anchor="middle" fill="#ef4444">Value / Critic (V_φ)</text>
+  <text x="425" y="162" font-size="9" text-anchor="middle" fill="#ef4444">토큰별 가치 추정 · 메모리 부담↑</text>
+  <line x1="500" y1="61" x2="554" y2="95" stroke="currentColor" stroke-width="1.2" marker-end="url(#arr2)" />
+  <line x1="500" y1="104" x2="554" y2="104" stroke="currentColor" stroke-width="1.2" marker-end="url(#arr2)" />
+  <line x1="500" y1="149" x2="554" y2="114" stroke="currentColor" stroke-width="1.2" marker-end="url(#arr2)" />
+  <rect x="560" y="68" width="120" height="72" rx="8" fill="#f59e0b" fill-opacity="0.14" stroke="#f59e0b" stroke-width="1.2" />
+  <text x="620" y="98" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">GAE 계산</text>
+  <text x="620" y="118" font-size="10" text-anchor="middle" fill="#8b949e">Advantage A_t</text>
+  <line x1="680" y1="104" x2="714" y2="104" stroke="currentColor" stroke-width="1.3" marker-end="url(#arr2)" />
+  <rect x="720" y="72" width="114" height="64" rx="8" fill="#f59e0b" fill-opacity="0.18" stroke="#f59e0b" stroke-width="1.2" />
+  <text x="777" y="99" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">Clipped Update</text>
+  <text x="777" y="117" font-size="10" text-anchor="middle" fill="#8b949e">π_θ · V_φ 갱신</text>
+  <rect x="10" y="202" width="840" height="178" fill="#8b5cf6" fill-opacity="0.05" />
+  <line x1="10" y1="202" x2="850" y2="202" stroke="#8b5cf6" stroke-width="1.5" />
+  <line x1="10" y1="380" x2="850" y2="380" stroke="#8b5cf6" stroke-opacity="0.4" stroke-width="1" />
+  <text x="28" y="226" font-size="14" font-weight="bold" fill="#8b5cf6">GRPO (Group Relative Policy Optimization) — Critic 제거 / 그룹 상대 평가</text>
+  <rect x="28" y="266" width="96" height="56" rx="7" fill="#64748b" fill-opacity="0.14" stroke="#64748b" stroke-width="1.2" />
+  <text x="76" y="298" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">Prompt (q)</text>
+  <line x1="124" y1="294" x2="158" y2="294" stroke="currentColor" stroke-width="1.3" marker-end="url(#arr2)" />
+  <rect x="164" y="256" width="136" height="76" rx="7" fill="#8b5cf6" fill-opacity="0.16" stroke="#8b5cf6" stroke-width="1.2" />
+  <text x="232" y="284" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">Policy (π_θ)</text>
+  <text x="232" y="303" font-size="10" text-anchor="middle" fill="#8b5cf6">G개 응답 동시 샘플링</text>
+  <text x="232" y="319" font-size="10" text-anchor="middle" fill="#8b949e">{o_1, o_2, ..., o_G}</text>
+  <line x1="300" y1="294" x2="344" y2="268" stroke="currentColor" stroke-width="1.2" marker-end="url(#arr2)" />
+  <line x1="300" y1="294" x2="344" y2="320" stroke="currentColor" stroke-width="1.2" marker-end="url(#arr2)" />
+  <rect x="350" y="246" width="164" height="42" rx="6" fill="#64748b" fill-opacity="0.14" stroke="#64748b" stroke-dasharray="4 3" stroke-width="1.2" />
+  <text x="432" y="271" font-size="11" text-anchor="middle" fill="#8b949e">Ref Model (KL Loss 직접 반영)</text>
+  <rect x="350" y="300" width="164" height="52" rx="6" fill="#10A37F" fill-opacity="0.16" stroke="#10A37F" stroke-width="1.3" />
+  <text x="432" y="322" font-size="11" font-weight="bold" text-anchor="middle" fill="#10A37F">Reward / Verifier</text>
+  <text x="432" y="340" font-size="10" text-anchor="middle" fill="currentColor">규칙·테스트 검증 {r_1..r_G}</text>
+  <line x1="514" y1="267" x2="554" y2="286" stroke="currentColor" stroke-width="1.2" marker-end="url(#arr2)" />
+  <line x1="514" y1="326" x2="554" y2="306" stroke="currentColor" stroke-width="1.2" marker-end="url(#arr2)" />
+  <rect x="560" y="256" width="126" height="76" rx="8" fill="#8b5cf6" fill-opacity="0.16" stroke="#8b5cf6" stroke-width="1.3" />
+  <text x="623" y="284" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">Group Normalization</text>
+  <text x="623" y="304" font-size="10" text-anchor="middle" fill="#8b5cf6">A_i = (r_i - μ) / σ</text>
+  <text x="623" y="321" font-size="9" text-anchor="middle" fill="#8b949e">Critic 없이 상대 점수화</text>
+  <line x1="686" y1="294" x2="714" y2="294" stroke="currentColor" stroke-width="1.3" marker-end="url(#arr2)" />
+  <rect x="720" y="262" width="114" height="64" rx="8" fill="#8b5cf6" fill-opacity="0.20" stroke="#8b5cf6" stroke-width="1.2" />
+  <text x="777" y="289" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">Clipped Update</text>
+  <text x="777" y="307" font-size="10" text-anchor="middle" fill="#8b5cf6">π_θ 단독 갱신</text>
+</svg></figure>
+<p><em>PPO와 GRPO의 구조적 차이 — GRPO는 별도의 Critic 모델 대신 같은 질문의 그룹 응답 간 상대 점수로 Advantage를 계산한다.</em></p>
+<h3>GRPO가 Critic을 없앤 방법</h3>
+<p>PPO는 Policy 모델과 비슷한 크기의 <strong>Critic(Value) 모델</strong>을 메모리에 함께 올려 토큰마다 기대 가치를 추정해야 한다. 반면 <strong>GRPO</strong>(Shao et al., 2024, DeepSeekMath)는 같은 프롬프트 <span class="math-inline">$q$</span>에서 <span class="math-inline">$G$</span>개의 응답 <span class="math-inline">$\{o_1, o_2, \dots, o_G\}$</span>를 뽑아 각각의 보상 <span class="math-inline">$\{r_1, r_2, \dots, r_G\}$</span>을 구한 뒤, <strong>그룹 평균과 표준편차로 정규화</strong>해 Advantage를 바로 계산한다.</p>
+<div class="math-block">$$A_i = \frac{r_i - \text{mean}(\{r_1, r_2, \dots, r_G\})}{\text{std}(\{r_1, r_2, \dots, r_G\})}$$</div>
+<p>이 구조 덕분에 수학 정답 검증, 코드 테스트 통과 여부, 검색·도구 호출 성공 여부처럼 <strong>규칙 기반 Verifier(RLVR)</strong>를 붙일 수 있는 에이전트·추론 과제에서 Reward Model조차 생략하고 매우 효율적으로 학습할 수 있다.</p>
+<hr />
+<h2>4. PPO · GRPO 이후의 진화: 두 가지 해결 방향</h2>
+<p>GRPO가 DeepSeek-R1을 계기로 RLVR의 표준처럼 자리 잡은 뒤, 후속 연구는 크게 <strong>Online RL의 학습 안정성을 다듬는 방향</strong>과 <strong>Offline의 메모리·데이터 수집 비용을 극한으로 줄이는 방향</strong> 두 갈래로 압축되고 있다.</p>
+<ul>
+<li><strong>Online RL 고도화 (DAPO · Dr. GRPO · RLOO):</strong> 필요한 데이터 구조(<code>prompt</code> + Verifier)는 GRPO와 동일하다. 대신 학습 중 오답일수록 답변이 쓸데없이 길어지는 편향을 제거하거나(<strong>Dr. GRPO</strong><sup><a href="#endnote-5" aria-label="미주 5">[5]</a></sup>), 클리핑 분리·동적 샘플링으로 장문 추론의 탐색 다양성을 지키고(<strong>DAPO</strong><sup><a href="#endnote-6" aria-label="미주 6">[6]</a></sup>), 자기 자신을 제외한 그룹 평균을 베이스라인으로 삼아 수식을 단순화하는(<strong>RLOO</strong><sup><a href="#endnote-7" aria-label="미주 7">[7]</a></sup>) 등 알고리즘의 완성도를 높이는 흐름이다.</li>
+<li><strong>Offline 경량화 (SimPO · KTO):</strong> Reference Model을 제거해 VRAM을 절반으로 줄인 <strong>SimPO</strong><sup><a href="#endnote-8" aria-label="미주 8">[8]</a></sup>와 함께, 데이터 수집 관점에서 특히 주목할 기법이 <strong>KTO</strong><sup><a href="#endnote-9" aria-label="미주 9">[9]</a></sup>다.</li>
+</ul>
+<h3>데이터 수집 비용을 낮추는 대안: KTO의 단항 피드백 구조</h3>
+<p>DPO·ORPO는 같은 질문에 대해 좋은 답변(<code>chosen</code>)과 나쁜 답변(<code>rejected</code>)을 반드시 <strong>쌍(Pair)</strong>으로 맞춰야 한다. 반면 <strong>KTO(Kahneman-Tversky Optimization)</strong>는 짝을 억지로 만들지 않고, 실제 서비스에서 자연스럽게 쌓이는 <strong>좋아요(👍) / 싫어요(👎) 같은 단항(Binary) 피드백</strong>만으로 바로 정렬 학습을 수행할 수 있다.</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 236" width="860" height="236">
+  <rect x="8" y="8" width="844" height="220" fill="#64748b" fill-opacity="0.05" />
+  <rect x="8" y="8" width="844" height="28" fill="#64748b" fill-opacity="0.16" />
+  <line x1="8" y1="8" x2="852" y2="8" stroke="#64748b" stroke-width="1.6" />
+  <line x1="8" y1="228" x2="852" y2="228" stroke="#64748b" stroke-width="1.6" />
+  <line x1="8" y1="36" x2="852" y2="36" stroke="#64748b" stroke-width="1" />
+  <line x1="46" y1="8" x2="46" y2="228" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <line x1="106" y1="8" x2="106" y2="228" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <line x1="326" y1="8" x2="326" y2="228" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <line x1="726" y1="8" x2="726" y2="228" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+  <rect x="18" y="13" width="18" height="18" rx="3" fill="#217346" /><rect x="27" y="13" width="9" height="18" rx="2" fill="#33C481" fill-opacity="0.35" /><text x="27" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#ffffff">X</text>
+  <text x="76" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#8b949e">A</text>
+  <text x="216" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#8b949e">B (사용자 질문)</text>
+  <text x="526" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#4285F4">C (단일 모델 응답 — Pair 불필요)</text>
+  <text x="789" y="26" font-size="11" font-weight="bold" text-anchor="middle" fill="#f59e0b">D (단항 평가)</text>
+  <rect x="8" y="36" width="844" height="30" fill="#64748b" fill-opacity="0.10" />
+  <rect x="726" y="36" width="126" height="30" fill="#f59e0b" fill-opacity="0.12" />
+  <line x1="8" y1="66" x2="852" y2="66" stroke="#64748b" stroke-width="1.2" />
+  <text x="27" y="55" font-size="11" text-anchor="middle" fill="#8b949e">1</text>
+  <text x="76" y="55" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">id</text>
+  <text x="216" y="55" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">prompt</text>
+  <text x="526" y="55" font-size="12" font-weight="bold" text-anchor="middle" fill="#4285F4">completion</text>
+  <text x="789" y="55" font-size="12" font-weight="bold" text-anchor="middle" fill="#f59e0b">label</text>
+  <line x1="8" y1="120" x2="852" y2="120" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="8" y1="174" x2="852" y2="174" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <text x="27" y="97" font-size="11" text-anchor="middle" fill="#8b949e">2</text>
+  <text x="76" y="97" font-size="11" text-anchor="middle" fill="currentColor">log_01</text>
+  <text x="118" y="97" font-size="11" fill="currentColor">환불 규정을 3줄로 요약해 줘.</text>
+  <text x="338" y="97" font-size="11" fill="currentColor">결제 후 7일 이내 미사용 시 전액 환불 가능하며...</text>
+  <rect x="752" y="81" width="74" height="24" rx="12" fill="#10A37F" fill-opacity="0.16" stroke="#10A37F" stroke-width="1" />
+  <text x="789" y="97" font-size="11" font-weight="bold" text-anchor="middle" fill="#10A37F">true (👍)</text>
+  <text x="27" y="151" font-size="11" text-anchor="middle" fill="#8b949e">3</text>
+  <text x="76" y="151" font-size="11" text-anchor="middle" fill="currentColor">log_02</text>
+  <text x="118" y="151" font-size="11" fill="currentColor">법인카드 영수증 제출 방법은?</text>
+  <text x="338" y="151" font-size="11" fill="currentColor">죄송하지만 저는 개인 금융 정보를 조회할 수...</text>
+  <rect x="749" y="135" width="80" height="24" rx="12" fill="#EF4444" fill-opacity="0.16" stroke="#EF4444" stroke-width="1" />
+  <text x="789" y="151" font-size="11" font-weight="bold" text-anchor="middle" fill="#EF4444">false (👎)</text>
+  <text x="27" y="205" font-size="11" text-anchor="middle" fill="#8b949e">4</text>
+  <text x="76" y="205" font-size="11" text-anchor="middle" fill="currentColor">log_03</text>
+  <text x="118" y="205" font-size="11" fill="currentColor">SQL 조인 차이 쉽게 설명해 줘.</text>
+  <text x="338" y="205" font-size="11" fill="currentColor">INNER JOIN은 교집합, LEFT JOIN은 왼쪽 기준...</text>
+  <rect x="752" y="189" width="74" height="24" rx="12" fill="#10A37F" fill-opacity="0.16" stroke="#10A37F" stroke-width="1" />
+  <text x="789" y="205" font-size="11" font-weight="bold" text-anchor="middle" fill="#10A37F">true (👍)</text>
+</svg></figure>
+<p><em>KTO용 단항 피드백 데이터 구조 — 같은 질문에 대한 좋은/나쁜 답변 쌍을 억지로 맞출 필요 없이, 실서비스의 좋아요·싫어요 로그를 그대로 학습에 투입할 수 있다.</em></p>
+<hr />
+<h2>5. 번외: 이미 만들어진 모델을 정답으로 활용하는 전략 — 지식 증류(Knowledge Distillation)</h2>
+<p>지금까지 다룬 SFT나 Offline 선호 학습의 가장 큰 현실적 장벽은 <strong>&quot;질문(<code>prompt</code>)은 잔뜩 있는데, 사람이 일일이 고품질 모범 답안(<code>output</code>·<code>chosen</code>)을 작성할 리소스가 부족하다&quot;</strong>는 점이다. 이 병목을 돌파하기 위해 실무에서 가장 널리 쓰이는 우회 전략이 바로 <strong>지식 증류(Knowledge Distillation)</strong>다.</p>
+<ul>
+<li><strong>핵심 원리:</strong> 이미 성능이 검증된 거대한 <strong>교사 모델(Teacher Model)</strong>에게 질문을 던져 고품질 답변과 추론 과정(CoT)을 뽑아낸 뒤, 그 결과물을 정답 데이터(<code>output</code>)로 삼아 더 작고 빠른 <strong>학생 모델(Student Model)</strong>을 SFT 방식으로 학습시킨다.</li>
+<li><strong>데이터 관점의 이점:</strong> 현업에서 모범 답안을 바닥부터 작성하지 않고 <strong>실제 사용자 질문(<code>prompt</code>)만 모아도</strong> SFT용 학습 데이터셋을 대량으로 구축할 수 있다. DeepSeek-R1 역시 본체는 GRPO로 추론 능력을 끌어올렸지만, 배포된 소형 모델(Qwen·Llama 기반 Distill 모델)들은 R1이 생성한 추론 데이터를 SFT로 증류해 성능을 옮겨 담은 사례다.</li>
+</ul>
+<p><img src="https://i.kym-cdn.com/photos/images/original/002/998/418/1c0.png" alt="OpenAI와 DeepSeek의 지식 증류를 풍자한 고양이 낚시 밈" /></p>
+<p><em>지식 증류(Knowledge Distillation)를 풍자한 밈 — 원천 데이터를 직접 낚아 올린 교사 모델의 결과물(양동이)에서 손쉽게 지식을 건져 올리는 구조를 비유한다.</em><sup><a href="#endnote-10" aria-label="미주 10">[10]</a></sup></p>
+<p>재미있는 점은 지식 증류를 둘러싼 빅테크의 상반된 행보다. OpenAI나 Anthropic처럼 자사 프런티어 모델의 출력으로 경쟁 모델을 학습시키는 <strong>무단 증류를 약관과 기술로 강하게 차단</strong>하는 진영이 있는 반면, 구글은 최근 <strong>Gemini 증류 서비스(Vertex AI / Gemini Enterprise Agent Platform)</strong>를 공식 기능으로 내놓으며 <strong>&quot;자사 클라우드 안에서 Pro 모델의 추론 패턴을 저렴한 Flash·오픈 모델로 합법적으로 증류해 쓰라&quot;</strong>는 전략을 택했다. 데이터를 둘러싼 공방이 이제는 규제와 공식 상품화가 공존하는 방향으로 역동적으로 전개되고 있다.</p>
+<hr />
+<h2>6. 학습 패러다임별 종합 비교</h2>
+<p>사전학습·SFT부터 <strong>Offline 선호 정렬</strong>과 <strong>Online RL</strong>까지, 본문에서 다룬 핵심 학습 전략의 데이터 구조와 비용 특성을 한눈에 비교하면 다음과 같다.</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 432" width="920" height="432">
+  
+  <rect x="8" y="8" width="904" height="416" fill="#64748b" fill-opacity="0.04" />
+  
+  <rect x="8" y="8" width="112" height="66" fill="#64748b" fill-opacity="0.14" />
+  <rect x="120" y="8" width="224" height="34" fill="#4285F4" fill-opacity="0.16" />
+  <rect x="344" y="8" width="342" height="34" fill="#10A37F" fill-opacity="0.16" />
+  <rect x="686" y="8" width="226" height="34" fill="#8b5cf6" fill-opacity="0.18" />
+  
+  <line x1="8" y1="8" x2="912" y2="8" stroke="#64748b" stroke-width="1.6" />
+  <line x1="8" y1="424" x2="912" y2="424" stroke="#64748b" stroke-width="1.6" />
+  
+  <rect x="120" y="42" width="792" height="32" fill="#64748b" fill-opacity="0.09" />
+  
+  <rect x="8" y="124" width="904" height="50" fill="#64748b" fill-opacity="0.04" />
+  <rect x="8" y="224" width="904" height="50" fill="#64748b" fill-opacity="0.04" />
+  <rect x="8" y="324" width="904" height="50" fill="#64748b" fill-opacity="0.04" />
+  
+  <line x1="120" y1="42" x2="912" y2="42" stroke="#64748b" stroke-opacity="0.5" stroke-width="1" />
+  <line x1="8" y1="74" x2="912" y2="74" stroke="#64748b" stroke-width="1.3" />
+  <line x1="8" y1="124" x2="912" y2="124" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="8" y1="174" x2="912" y2="174" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="8" y1="224" x2="912" y2="224" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="8" y1="274" x2="912" y2="274" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="8" y1="324" x2="912" y2="324" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="8" y1="374" x2="912" y2="374" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  
+  <line x1="120" y1="8" x2="120" y2="424" stroke="#64748b" stroke-opacity="0.6" stroke-width="1.2" />
+  <line x1="232" y1="42" x2="232" y2="424" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="344" y1="8" x2="344" y2="424" stroke="#64748b" stroke-opacity="0.6" stroke-width="1.2" />
+  <line x1="458" y1="42" x2="458" y2="424" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="572" y1="42" x2="572" y2="424" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="686" y1="8" x2="686" y2="424" stroke="#64748b" stroke-opacity="0.6" stroke-width="1.2" />
+  <line x1="799" y1="42" x2="799" y2="424" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  
+  <text x="64" y="45" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">구분</text>
+  <text x="232" y="30" font-size="12" font-weight="bold" text-anchor="middle" fill="#4285F4">기반 · 지도 학습</text>
+  <text x="515" y="30" font-size="12" font-weight="bold" text-anchor="middle" fill="#10A37F">Offline 선호 정렬</text>
+  <text x="799" y="30" font-size="12" font-weight="bold" text-anchor="middle" fill="#8b5cf6">Online RL</text>
+  
+  <text x="176" y="62" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">Pre-training (CPT)</text>
+  <text x="288" y="62" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">SFT</text>
+  <text x="401" y="62" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">DPO</text>
+  <text x="515" y="62" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">ORPO</text>
+  <text x="629" y="62" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">KTO</text>
+  <text x="742" y="62" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">PPO</text>
+  <text x="855" y="62" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">GRPO</text>
+  
+  <text x="64" y="103" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">필요 데이터</text>
+  <text x="176" y="96" font-size="10.5" text-anchor="middle" fill="currentColor">text</text>
+  <text x="176" y="112" font-size="10" text-anchor="middle" fill="#8b949e">(원시 문서)</text>
+  <text x="288" y="96" font-size="10.5" text-anchor="middle" fill="currentColor">prompt,</text>
+  <text x="288" y="112" font-size="10.5" text-anchor="middle" fill="currentColor">output</text>
+  <text x="401" y="96" font-size="10.5" text-anchor="middle" fill="currentColor">prompt, chosen,</text>
+  <text x="401" y="112" font-size="10.5" text-anchor="middle" fill="currentColor">rejected</text>
+  <text x="515" y="96" font-size="10.5" text-anchor="middle" fill="currentColor">prompt, chosen,</text>
+  <text x="515" y="112" font-size="10.5" text-anchor="middle" fill="currentColor">rejected</text>
+  <text x="629" y="96" font-size="10.5" text-anchor="middle" fill="currentColor">prompt, completion,</text>
+  <text x="629" y="112" font-size="10" text-anchor="middle" fill="#f59e0b">label (👍/👎)</text>
+  <text x="742" y="103" font-size="10.5" text-anchor="middle" fill="currentColor">prompt + RM</text>
+  <text x="855" y="96" font-size="10.5" text-anchor="middle" fill="currentColor">prompt +</text>
+  <text x="855" y="112" font-size="10.5" text-anchor="middle" fill="currentColor">Verifier / RM</text>
+  
+  <text x="64" y="153" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">메모리 상주</text>
+  <text x="176" y="146" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#10A37F">1개</text>
+  <text x="176" y="162" font-size="10" text-anchor="middle" fill="#8b949e">(Policy 단독)</text>
+  <text x="288" y="146" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#10A37F">1개</text>
+  <text x="288" y="162" font-size="10" text-anchor="middle" fill="#8b949e">(Policy 단독)</text>
+  <text x="401" y="146" font-size="10.5" text-anchor="middle" fill="currentColor">2개</text>
+  <text x="401" y="162" font-size="10" text-anchor="middle" fill="#8b949e">(Policy + Ref)</text>
+  <text x="515" y="146" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#10A37F">1개</text>
+  <text x="515" y="162" font-size="10" text-anchor="middle" fill="#8b949e">(Policy 단독)</text>
+  <text x="629" y="146" font-size="10.5" text-anchor="middle" fill="currentColor">2개</text>
+  <text x="629" y="162" font-size="10" text-anchor="middle" fill="#8b949e">(Policy + Ref)</text>
+  <text x="742" y="146" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#EF4444">4개</text>
+  <text x="742" y="162" font-size="9.5" text-anchor="middle" fill="#8b949e">(Pol+Ref+RM+Cri)</text>
+  <text x="855" y="146" font-size="10.5" text-anchor="middle" fill="currentColor">2~3개</text>
+  <text x="855" y="162" font-size="9.5" text-anchor="middle" fill="#8b949e">(Pol+Ref[+RM])</text>
+  
+  <text x="64" y="203" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">Critic 모델</text>
+  <text x="176" y="203" font-size="10.5" text-anchor="middle" fill="#8b949e">불필요</text>
+  <text x="288" y="203" font-size="10.5" text-anchor="middle" fill="#8b949e">불필요</text>
+  <text x="401" y="203" font-size="10.5" text-anchor="middle" fill="#8b949e">불필요</text>
+  <text x="515" y="203" font-size="10.5" text-anchor="middle" fill="#8b949e">불필요</text>
+  <text x="629" y="203" font-size="10.5" text-anchor="middle" fill="#8b949e">불필요</text>
+  <text x="742" y="196" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#EF4444">필수</text>
+  <text x="742" y="212" font-size="10" text-anchor="middle" fill="#8b949e">(고비용·불안정)</text>
+  <text x="855" y="196" font-size="10.5" text-anchor="middle" fill="currentColor">불필요</text>
+  <text x="855" y="212" font-size="10" text-anchor="middle" fill="#8b949e">(그룹 정규화)</text>
+  
+  <text x="64" y="253" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">KL 제약</text>
+  <text x="176" y="253" font-size="10.5" text-anchor="middle" fill="#8b949e">없음</text>
+  <text x="288" y="253" font-size="10.5" text-anchor="middle" fill="#8b949e">없음</text>
+  <text x="401" y="246" font-size="10.5" text-anchor="middle" fill="currentColor">손실 내</text>
+  <text x="401" y="262" font-size="10" text-anchor="middle" fill="#8b949e">암묵적 반영</text>
+  <text x="515" y="246" font-size="10.5" text-anchor="middle" fill="currentColor">없음</text>
+  <text x="515" y="262" font-size="10" text-anchor="middle" fill="#8b949e">(Odds Ratio)</text>
+  <text x="629" y="246" font-size="10.5" text-anchor="middle" fill="currentColor">손실 내</text>
+  <text x="629" y="262" font-size="10" text-anchor="middle" fill="#8b949e">암묵적 반영</text>
+  <text x="742" y="246" font-size="10.5" text-anchor="middle" fill="currentColor">Reward에</text>
+  <text x="742" y="262" font-size="10" text-anchor="middle" fill="#8b949e">토큰별 KL 합산</text>
+  <text x="855" y="246" font-size="10.5" text-anchor="middle" fill="currentColor">손실에 직접</text>
+  <text x="855" y="262" font-size="10" text-anchor="middle" fill="#8b949e">KL 항 추가</text>
+  
+  <text x="64" y="303" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">안정성 / 비용</text>
+  <text x="176" y="296" font-size="10.5" text-anchor="middle" fill="currentColor">안정적</text>
+  <text x="176" y="312" font-size="10" text-anchor="middle" fill="#8b949e">데이터량 비례</text>
+  <text x="288" y="296" font-size="10.5" text-anchor="middle" fill="currentColor">매우 안정적</text>
+  <text x="288" y="312" font-size="10" text-anchor="middle" fill="#10A37F">비용 낮음</text>
+  <text x="401" y="296" font-size="10.5" text-anchor="middle" fill="currentColor">안정적</text>
+  <text x="401" y="312" font-size="10" text-anchor="middle" fill="#8b949e">비용 중간</text>
+  <text x="515" y="296" font-size="10.5" text-anchor="middle" fill="currentColor">매우 안정적</text>
+  <text x="515" y="312" font-size="10" font-weight="bold" text-anchor="middle" fill="#10A37F">비용 최저</text>
+  <text x="629" y="296" font-size="10.5" text-anchor="middle" fill="currentColor">안정적</text>
+  <text x="629" y="312" font-size="10" text-anchor="middle" fill="#8b949e">비용 중간</text>
+  <text x="742" y="296" font-size="10.5" text-anchor="middle" fill="currentColor">민감</text>
+  <text x="742" y="312" font-size="10" font-weight="bold" text-anchor="middle" fill="#EF4444">최고 비용</text>
+  <text x="855" y="296" font-size="10.5" text-anchor="middle" fill="currentColor">안정적</text>
+  <text x="855" y="312" font-size="10" text-anchor="middle" fill="#8b949e">중간~높음</text>
+  
+  <text x="64" y="353" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">핵심 강점</text>
+  <text x="176" y="346" font-size="10.5" text-anchor="middle" fill="currentColor">도메인 지식</text>
+  <text x="176" y="362" font-size="10" text-anchor="middle" fill="#8b949e">· 용어 주입</text>
+  <text x="288" y="346" font-size="10.5" text-anchor="middle" fill="currentColor">지시 따르기</text>
+  <text x="288" y="362" font-size="10" text-anchor="middle" fill="#8b949e">· 포맷 학습</text>
+  <text x="401" y="346" font-size="10.5" text-anchor="middle" fill="currentColor">구현 단순,</text>
+  <text x="401" y="362" font-size="10" text-anchor="middle" fill="#8b949e">톤·안전 정렬</text>
+  <text x="515" y="346" font-size="10.5" text-anchor="middle" fill="currentColor">SFT + 정렬</text>
+  <text x="515" y="362" font-size="10" text-anchor="middle" fill="#8b949e">1-Stage 통합</text>
+  <text x="629" y="346" font-size="10.5" text-anchor="middle" fill="currentColor">쌍(Pair) 없이</text>
+  <text x="629" y="362" font-size="10" text-anchor="middle" fill="#8b949e">로그 바로 활용</text>
+  <text x="742" y="346" font-size="10.5" text-anchor="middle" fill="currentColor">범용 RL</text>
+  <text x="742" y="362" font-size="10" text-anchor="middle" fill="#8b949e">이론 기반</text>
+  <text x="855" y="346" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#8b5cf6">RLVR · 추론</text>
+  <text x="855" y="362" font-size="10" text-anchor="middle" fill="#8b949e">학습 대중화</text>
+  
+  <text x="64" y="403" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">실무 추천</text>
+  <text x="176" y="396" font-size="10" text-anchor="middle" fill="currentColor">사내 규정·문서</text>
+  <text x="176" y="412" font-size="10" text-anchor="middle" fill="currentColor">지식 학습</text>
+  <text x="288" y="396" font-size="10" text-anchor="middle" fill="currentColor">기본 대화·응답</text>
+  <text x="288" y="412" font-size="10" text-anchor="middle" fill="currentColor">양식 구축</text>
+  <text x="401" y="396" font-size="10" text-anchor="middle" fill="currentColor">SFT 완료 후</text>
+  <text x="401" y="412" font-size="10" text-anchor="middle" fill="currentColor">선호 쌍 정렬</text>
+  <text x="515" y="396" font-size="10" text-anchor="middle" fill="currentColor">저자원·빠른</text>
+  <text x="515" y="412" font-size="10" text-anchor="middle" fill="currentColor">Base 정렬</text>
+  <text x="629" y="396" font-size="10" text-anchor="middle" fill="currentColor">좋아요/싫어요</text>
+  <text x="629" y="412" font-size="10" text-anchor="middle" fill="currentColor">로그만 있을 때</text>
+  <text x="742" y="396" font-size="10" text-anchor="middle" fill="currentColor">대형 RLHF,</text>
+  <text x="742" y="412" font-size="10" text-anchor="middle" fill="currentColor">토큰별 가치 추정</text>
+  <text x="855" y="396" font-size="10" text-anchor="middle" fill="currentColor">수학·코드·</text>
+  <text x="855" y="412" font-size="10" text-anchor="middle" fill="currentColor">에이전트 Verifier</text>
+</svg></figure>
+<aside class="callout-card callout-tip" data-callout="tip"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✧</span><strong class="callout-title">데이터 수집 요청 전 체크리스트</strong></div><div class="callout-body"><ul>
+<li><strong>지식 자체가 부족할 때:</strong> 사내 규정·매뉴얼 원문 수집 → <strong>CPT</strong></li>
+<li><strong>답변 형식·대화 품질을 맞출 때:</strong> 질문-모범답안 쌍 수집(또는 교사 모델 증류) → <strong>SFT</strong></li>
+<li><strong>톤·안전성·선호도를 다듬을 때:</strong> 좋은/나쁜 답변 쌍(<strong>DPO·ORPO</strong>) 또는 좋아요/싫어요 로그(<strong>KTO</strong>)</li>
+<li><strong>복잡한 추론·도구 활용을 고도화할 때:</strong> 질문 + 자동 채점기(Verifier) 또는 보상 모델 구축 → <strong>Online RL(PPO·GRPO)</strong></li>
+</ul>
+</div></aside>
+<hr />
+<h2>참고 자료</h2>
+<ol>
+<li id="endnote-1"><strong>DPO:</strong> <a href="https://arxiv.org/abs/2305.18290">Rafailov et al. (2023), <em>Direct Preference Optimization</em> (arXiv:2305.18290)</a></li>
+<li id="endnote-2"><strong>ORPO:</strong> <a href="https://arxiv.org/abs/2403.07691">Hong et al. (2024), <em>ORPO: Monolithic Preference Optimization without Reference Model</em> (arXiv:2403.07691)</a></li>
+<li id="endnote-3"><strong>PPO / InstructGPT:</strong> <a href="https://arxiv.org/abs/1707.06347">Schulman et al. (2017), <em>Proximal Policy Optimization Algorithms</em> (arXiv:1707.06347)</a> 및 <a href="https://arxiv.org/abs/2203.02155">Ouyang et al. (2022), <em>InstructGPT</em> (arXiv:2203.02155)</a></li>
+<li id="endnote-4"><strong>GRPO:</strong> <a href="https://arxiv.org/abs/2402.03300">Shao et al. (2024), <em>DeepSeekMath</em> (arXiv:2402.03300)</a></li>
+<li id="endnote-5"><strong>Dr. GRPO:</strong> <a href="https://arxiv.org/abs/2503.20783">Liu et al. (2025), <em>Understanding R1-Zero-Like Training: A Critical Perspective</em> (arXiv:2503.20783)</a></li>
+<li id="endnote-6"><strong>DAPO:</strong> <a href="https://arxiv.org/abs/2503.14476">Yu et al. (2025), <em>DAPO: An Open-Source LLM Reinforcement Learning System at Scale</em> (arXiv:2503.14476)</a></li>
+<li id="endnote-7"><strong>RLOO:</strong> <a href="https://arxiv.org/abs/2402.14740">Ahmadian et al. (2024), <em>Back to Basics: Revisiting REINFORCE Style Optimization</em> (arXiv:2402.14740)</a></li>
+<li id="endnote-8"><strong>SimPO:</strong> <a href="https://arxiv.org/abs/2405.14734">Meng et al. (2024), <em>SimPO: Simple Preference Optimization with a Reference-Free Reward</em> (arXiv:2405.14734)</a></li>
+<li id="endnote-9"><strong>KTO:</strong> <a href="https://arxiv.org/abs/2402.01306">Ethayarajh et al. (2024), <em>KTO: Model Alignment as Prospect Theoretic Optimization</em> (arXiv:2402.01306)</a></li>
+<li id="endnote-10"><strong>지식 증류 밈 이미지 출처:</strong> <a href="https://knowyourmeme.com/photos/2998418-deepseek">Know Your Meme</a> · <a href="https://www.reddit.com/r/memes/comments/1idg3dp/what_really_happened/">r/memes</a> (원작 일러스트: Mewow Friends 喵謎日記)</li>
+</ol>
+</div></article></section></main>
+  <footer class="site-footer"><div class="shell footer-inner"><p>© 2026 euoom</p></div></footer>
+</body>
+</html>
