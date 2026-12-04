@@ -203,10 +203,10 @@ a { color: inherit; }
 
 .svg-diagram {
   margin: 34px 0;
-  padding: 18px 16px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
+  padding: 4px 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
   overflow-x: auto;
   text-align: center;
 }
@@ -215,6 +215,19 @@ a { color: inherit; }
   max-width: 100%;
   height: auto;
   margin-inline: auto;
+}
+.markdown-body .svg-diagram + p:has(> em:only-child),
+.markdown-body p:has(> img:only-child) + p:has(> em:only-child) {
+  margin-top: -24px;
+  margin-bottom: 28px;
+  text-align: center;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.markdown-body .svg-diagram + p:has(> em:only-child) em,
+.markdown-body p:has(> img:only-child) + p:has(> em:only-child) em {
+  font-style: normal;
 }
 
 .math-block {

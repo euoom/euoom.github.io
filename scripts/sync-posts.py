@@ -509,7 +509,7 @@ def _stash_inline_highlights(source: str) -> tuple[str, list[str]]:
         protected,
     )
 
-    punct_cls = r"[!\"#$%&'()+,\-./:;<=>?@\[\\\]^_{|}~”’」』】》〉]"
+    punct_cls = r"[!\"#$%&')+,\-./:;<=>?@\\\]^_|}~”’」』】》〉]"
 
     def make_cjk_emphasis_stasher(open_tag: str, close_tag: str):
         def _stash(match: re.Match) -> str:
@@ -652,10 +652,40 @@ def render_markdown(source: str) -> str:
             svg_blocks.append(f"<pre><code>{html.escape(raw_svg)}</code></pre>")
         return f"\nEUOOMSVGBLOCK{index}\n"
 
+    def stash_endnote_refs(raw: str) -> tuple[str, list[str]]:
+        fenced_blocks: list[str] = []
+        endnote_spans: list[str] = []
+
+        def stash_fence(match: re.Match) -> str:
+            idx = len(fenced_blocks)
+            fenced_blocks.append(match.group(0))
+            return f"EUOOMENFENCE{idx}END"
+
+        protected = re.sub(r"```.*?```|`[^`\n]+`", stash_fence, raw, flags=re.DOTALL)
+
+        def stash_ref(match: re.Match) -> str:
+            num = match.group(1)
+            idx = len(endnote_spans)
+            endnote_spans.append(f'<sup><a href="#endnote-{num}" aria-label="미주 {num}">[{num}]</a></sup>')
+            return f"EUOOMENDNOTEREF{idx}END"
+
+        protected = re.sub(r"\[\\\[([1-9]\d*)\\\]\]\(#endnote-\1\)", stash_ref, protected)
+
+        for idx, code in enumerate(fenced_blocks):
+            protected = protected.replace(f"EUOOMENFENCE{idx}END", code)
+        return protected, endnote_spans
+
     source = re.sub(r"```svg\s*\n(.*?)```", stash_svg, source, flags=re.DOTALL)
     source, math_blocks = _stash_math(source)
+    source, endnote_refs = stash_endnote_refs(source)
     source, inline_spans = _stash_inline_highlights(source)
     rendered = MD.render(source)
+    for idx, ref_html in enumerate(endnote_refs):
+        rendered = rendered.replace(f"EUOOMENDNOTEREF{idx}END", ref_html)
+    for idx, span_html in enumerate(inline_spans):
+        for ref_idx, ref_html in enumerate(endnote_refs):
+            span_html = span_html.replace(f"EUOOMENDNOTEREF{ref_idx}END", ref_html)
+        rendered = rendered.replace(f"EUOOMINLINESPAN{idx}END", span_html)
     # Endnotes use ordinary Markdown links so their text remains readable in other editors.
     rendered = re.sub(
         r'<a href="#endnote-([1-9]\d*)">\[\1\]</a>',
