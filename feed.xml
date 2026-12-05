@@ -33,6 +33,13 @@
     <description>AI가 답을 내주는 시대에 학생들이 왜 학습해야 하는지, 스스로 판단하고 결과에 책임지는 태도가 어떻게 신뢰로 이어지는지 생각했다.</description>
   </item>
   <item>
+    <title>[LLM|기획] 사내 AI 서비스 TF 결성부터 제안서 통과까지</title>
+    <link>https://euoom.github.io/post/research/llm-service-planning/</link>
+    <guid isPermaLink="true">https://euoom.github.io/post/research/llm-service-planning/</guid>
+    <pubDate>Fri, 27 Nov 2026 00:00:00 +0900</pubDate>
+    <description>신규 TF를 꾸려 LLM 기반 AI 서비스를 기획하고 의사결정권자를 설득하는 실무 흐름을 정리합니다. 사용자와 핵심 병목 정의, 수익·예산·기회비용·기간을 잇는 기획 사이클, 사내 보고·정부과제·투자 유치를 아우르는 제안서 전략, 기존 팀 공백 방어와 TF 인력 확보, 그리고 No-Go 자산화까지 다룹니다.</description>
+  </item>
+  <item>
     <title>다크 팩토리(Dark Factory)</title>
     <link>https://euoom.github.io/post/project/pe-study/dark-factory/</link>
     <guid isPermaLink="true">https://euoom.github.io/post/project/pe-study/dark-factory/</guid>

@@ -32,7 +32,12 @@
 <body>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
   <header class="site-header"><div class="shell header-inner"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">e.</span><span>euoom</span></a><nav class="site-nav" aria-label="주요 메뉴"><a href="/" class="nav-link">블로그</a><a href="https://github.com/euoom" class="nav-link" target="_blank" rel="noopener noreferrer">GitHub</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="테마 변경">☀</button></nav></div></header>
-  <main id="main" class="shell"><section class="post-detail active"><a class="back-link" href="/">← 블로그로 돌아가기</a><article><header><p class="article-kicker">🧭 · LLM · 학습전략 · Alignment · SFT · DPO · ORPO · PPO · GRPO · DAPO</p><h1 class="article-title">[LLM|학습전략] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</h1><p class="article-summary">LLM 직접 학습을 결정한 뒤 데이터 수집 협조를 요청하기 위한 기반 지식으로, 영어권에서 흔히 Alignment(정렬)로 묶이는 연구 시기별 LLM 학습 전략의 진화와 단계별 엑셀 데이터 구조를 정리합니다.</p><div class="article-meta"><time datetime="2026-12-04">2026-12-04</time></div></header><div class="markdown-body"><p>어떤 서비스를 만들지 기획을 세우고, LLM을 직접 훈련시켜 사용하기로 결정했다면 <mark class="hl">가장 먼저 해야 할 일은 학습 전략을 세우고 데이터 수집을 위한 협조 요청을 보내는 것</mark>이다. 양질의 데이터 수집은 단숨에 끝나지 않기 때문에, 새로 AI 팀에 배정받았을 때 모델 튜닝보다 앞서 현재 우리가 어느 학습 단계를 진행해야 하는지 파악하고 그에 맞는 양식으로 데이터를 모아달라고 요청할 수 있어야 한다.</p>
+  <main id="main" class="shell"><section class="post-detail active"><a class="back-link" href="/">← 블로그로 돌아가기</a><article><header><p class="article-kicker">🧭 · LLM · 학습전략 · Alignment · SFT · DPO · ORPO · PPO · GRPO · DAPO</p><h1 class="article-title">[LLM|학습전략] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</h1><p class="article-summary">LLM 직접 학습을 결정한 뒤 데이터 수집 협조를 요청하기 위한 기반 지식으로, 영어권에서 흔히 Alignment(정렬)로 묶이는 연구 시기별 LLM 학습 전략의 진화와 단계별 엑셀 데이터 구조를 정리합니다.</p><div class="article-meta"><time datetime="2026-12-04">2026-12-04</time></div></header><div class="markdown-body"><aside class="callout-card callout-summary" data-callout="summary"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✦</span><strong class="callout-title">사내 AI 서비스 구축 시리즈 목차</strong></div><div class="callout-body"><ul>
+<li><strong>1부 · 기획과 제안:</strong> <a href="/post/research/llm-service-planning/">[LLM|기획] 사내 AI 서비스 TF 결성부터 제안서 통과까지</a> — 타깃·병목 정의, 수익·예산·기회비용 역산, 제안서 전략과 팀 구성</li>
+<li><strong>2부 · 학습과 데이터 (현재 글):</strong> <code>[LLM|학습전략] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</code> — CPT·SFT·DPO·ORPO·PPO·GRPO 흐름과 현업 요청용 엑셀 스키마</li>
+</ul>
+</div></aside>
+<p>어떤 서비스를 만들지 기획을 세우고, LLM을 직접 훈련시켜 사용하기로 결정했다면 <mark class="hl">가장 먼저 해야 할 일은 학습 전략을 세우고 데이터 수집을 위한 협조 요청을 보내는 것</mark>이다. 양질의 데이터 수집은 단숨에 끝나지 않기 때문에, 새로 AI 팀에 배정받았을 때 모델 튜닝보다 앞서 현재 우리가 어느 학습 단계를 진행해야 하는지 파악하고 그에 맞는 양식으로 데이터를 모아달라고 요청할 수 있어야 한다.</p>
 <p>이 글은 그 작업을 진행하기 위한 기반 지식이다. 본문에서는 이해하기 쉽게 <strong>학습 전략</strong>이라고 부르지만, 영어권 논문이나 실무에서는 100% 일치하는 개념은 아니더라도 이 흐름을 흔히 <strong>Alignment(얼라이먼트·정렬)</strong> 키워드로 묶어 다룬다. AI 팀에게는 연구 시기에 따른 학습 전략(Alignment)의 흐름과 구조적 차이를 정리해 주고, <strong>협조 요청을 받는 유관 부서·현업 담당자에게는 깊은 기술 원리를 몰라도 엑셀 형태의 데이터 구조만 보고 &quot;DPO 데이터가 더 필요하다면 이런 식으로 만들면 되겠구나&quot; 하고 바로 파악할 수 있는 기준</strong>이 되는 것을 목표로 한다.</p>
 <hr />
 <h2>1. 사전학습(Pre-training)과 SFT(Supervised Fine-Tuning)</h2>
@@ -715,6 +720,12 @@
 <li id="endnote-9"><strong>KTO:</strong> <a href="https://arxiv.org/abs/2402.01306">Ethayarajh et al. (2024), <em>KTO: Model Alignment as Prospect Theoretic Optimization</em> (arXiv:2402.01306)</a></li>
 <li id="endnote-10"><strong>지식 증류 밈 이미지 출처:</strong> <a href="https://knowyourmeme.com/photos/2998418-deepseek">Know Your Meme</a> · <a href="https://www.reddit.com/r/memes/comments/1idg3dp/what_really_happened/">r/memes</a> (원작 일러스트: Mewow Friends 喵謎日記)</li>
 </ol>
+<hr />
+<aside class="callout-card callout-summary" data-callout="summary"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✦</span><strong class="callout-title">사내 AI 서비스 구축 시리즈 목차</strong></div><div class="callout-body"><ul>
+<li><strong>1부 · 기획과 제안 (이전 글):</strong> <a href="/post/research/llm-service-planning/">[LLM|기획] 사내 AI 서비스 TF 결성부터 제안서 통과까지</a></li>
+<li><strong>2부 · 학습과 데이터 (현재 글):</strong> <code>[LLM|학습전략] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</code></li>
+</ul>
+</div></aside>
 </div></article></section></main>
   <footer class="site-footer"><div class="shell footer-inner"><p>© 2026 euoom</p></div></footer>
 </body>
