@@ -1,6 +1,72 @@
+function initCodeNoteLinks() {
+  document.querySelectorAll('.markdown-body pre code').forEach(code => {
+    const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+    const targets = [];
+    let node;
+    while ((node = walker.nextNode())) {
+      if (/\[([a-z0-9-]+)\](?:\(#note-([a-z0-9-]+)\))?/.test(node.nodeValue)) {
+        targets.push(node);
+      }
+    }
+    targets.forEach(textNode => {
+      const fragment = document.createDocumentFragment();
+      const text = textNode.nodeValue;
+      const pattern = /\[([a-z0-9-]+)\](?:\(#note-([a-z0-9-]+)\))?/g;
+      let lastIndex = 0;
+      let match;
+      while ((match = pattern.exec(text))) {
+        if (match.index > lastIndex) {
+          fragment.append(text.slice(lastIndex, match.index));
+        }
+        const noteId = match[2] || match[1];
+        if (!document.getElementById(`note-${noteId}`)) {
+          fragment.append(match[0]);
+          lastIndex = pattern.lastIndex;
+          continue;
+        }
+        const sup = document.createElement('sup');
+        sup.id = `note-ref-${noteId}`;
+        const link = document.createElement('a');
+        link.href = `#note-${noteId}`;
+        link.className = 'inline-note-ref code-note-ref';
+        link.setAttribute('aria-label', `해설 ${match[1]}`);
+        link.textContent = `[${match[1]}]`;
+        sup.append(link);
+        fragment.append(sup);
+        lastIndex = pattern.lastIndex;
+      }
+      if (lastIndex < text.length) {
+        fragment.append(text.slice(lastIndex));
+      }
+      textNode.replaceWith(fragment);
+    });
+  });
+}
+
+function initCodeNoteBackLinks() {
+  document.querySelectorAll('.markdown-body a.inline-note-back[href^="#note-ref-"]').forEach(backLink => {
+    backLink.addEventListener('click', event => {
+      const target = document.getElementById(backLink.hash.slice(1));
+      const pre = target?.closest('pre');
+      if (!target || !pre) return;
+
+      event.preventDefault();
+      const headerHeight = document.querySelector('.site-header')?.offsetHeight || 68;
+      const availableHeight = window.innerHeight - headerHeight - 28;
+      const scrollDestination = pre.offsetHeight <= availableHeight ? pre : target;
+      const top = scrollDestination.getBoundingClientRect().top + window.scrollY - headerHeight - 24;
+
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      history.pushState(null, '', backLink.hash);
+    });
+  });
+}
+
 function initEndnotePreviews() {
-  const references = document.querySelectorAll('.markdown-body sup a[href^="#endnote-"]');
+  const references = document.querySelectorAll('.markdown-body sup a[href^="#endnote-"], .markdown-body sup a[href^="#note-"]');
   if (!references.length) return;
+
+  document.getElementById("endnote-preview")?.remove();
 
   const preview = document.createElement("span");
   preview.className = "endnote-preview";
@@ -71,6 +137,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   const preferred = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
   setTheme(preferred);
   toggle?.addEventListener("click", () => setTheme(root.dataset.theme === "dark" ? "light" : "dark"));
+  if (window.Prism) {
+    Prism.hooks.add("complete", () => {
+      initCodeNoteLinks();
+      initEndnotePreviews();
+    });
+    Prism.highlightAll();
+  }
+  initCodeNoteLinks();
+  initCodeNoteBackLinks();
   initEndnotePreviews();
 
   document.querySelectorAll('[data-budget-gauge]').forEach(gauge => {
@@ -114,7 +189,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  if (window.Prism) Prism.highlightAll();
   if (window.renderMathInElement) {
     document.querySelectorAll(".markdown-body .math-block, .markdown-body .math-inline").forEach(el => {
       renderMathInElement(el, {

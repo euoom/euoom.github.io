@@ -213,6 +213,16 @@ def sanitize_static_svg(raw: str | bytes) -> str | None:
         source = source.strip()
         if not source or re.search(r"<!\s*(?:doctype|entity)|<\?xml-stylesheet", source, re.IGNORECASE):
             return None
+        # Auto-heal markdown-linkified xmlns (e.g. xmlns="[http://...](http://...)") and missing xmlns on <svg>.
+        source = re.sub(
+            r'xmlns\s*=\s*(["\'])\[https?://www\.w3\.org/2000/svg\]\(https?://www\.w3\.org/2000/svg\)\1',
+            'xmlns="http://www.w3.org/2000/svg"',
+            source,
+            count=1,
+            flags=re.IGNORECASE,
+        )
+        if re.match(r"^<svg(?=[\s>])(?![^>]*\bxmlns\s*=)", source, re.IGNORECASE):
+            source = re.sub(r"^<svg", '<svg xmlns="http://www.w3.org/2000/svg"', source, count=1, flags=re.IGNORECASE)
         root = ElementTree.fromstring(source)
     except (UnicodeError, ElementTree.ParseError):
         return None
@@ -666,7 +676,7 @@ def render_markdown(source: str) -> str:
         def stash_ref(match: re.Match) -> str:
             num = match.group(1)
             idx = len(endnote_spans)
-            endnote_spans.append(f'<sup><a href="#endnote-{num}" aria-label="미주 {num}">[{num}]</a></sup>')
+            endnote_spans.append(f'<sup id="endnote-ref-{num}"><a href="#endnote-{num}" aria-label="미주 {num}">[{num}]</a></sup>')
             return f"EUOOMENDNOTEREF{idx}END"
 
         protected = re.sub(r"\[\\\[([1-9]\d*)\\\]\]\(#endnote-\1\)", stash_ref, protected)
@@ -689,12 +699,28 @@ def render_markdown(source: str) -> str:
     # Endnotes use ordinary Markdown links so their text remains readable in other editors.
     rendered = re.sub(
         r'<a href="#endnote-([1-9]\d*)">\[\1\]</a>',
-        r'<sup><a href="#endnote-\1" aria-label="미주 \1">[\1]</a></sup>',
+        r'<sup id="endnote-ref-\1"><a href="#endnote-\1" aria-label="미주 \1">[\1]</a></sup>',
         rendered,
     )
     rendered = re.sub(
-        r'<li><a href="#endnote-([1-9]\d*)">\1</a> ',
-        r'<li id="endnote-\1">',
+        r'<li><a href="#endnote-([1-9]\d*)">\1</a>\s*(.*?)</li>',
+        r'<li id="endnote-\1" class="inline-note-item">\2 <a href="#endnote-ref-\1" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>',
+        rendered,
+        flags=re.DOTALL,
+    )
+    rendered = re.sub(
+        r'<a href="#note-([a-z0-9-]+)">\[([a-z0-9-]+)\]</a>',
+        r'<sup><a href="#note-\1" class="inline-note-ref" aria-label="해설 \2">[\2]</a></sup>',
+        rendered,
+    )
+    rendered = re.sub(
+        r'<a href="#note-ref-([a-z0-9-]+)">↩</a>',
+        r'<a href="#note-ref-\1" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a>',
+        rendered,
+    )
+    rendered = re.sub(
+        r'<li><a href="#note-([a-z0-9-]+)">([a-z0-9-]+)</a> ',
+        r'<li id="note-\1" class="inline-note-item">',
         rendered,
     )
     def size_slide_comparison(match: re.Match) -> str:
