@@ -1,0 +1,1256 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="사내 AI 서비스용 LLM을 직접 설계하거나 기반 모델을 선정·개조할 때 모델러가 반드시 짚어야 할 트랜스포머 핵심 구성요소의 진화(Attention·정규화·위치인코딩·FFN·MoE)와 토크나이저·파라미터 설계 기준을 정리합니다." />
+  <meta name="author" content="euoom" />
+  <meta name="theme-color" content="#0b0d10" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="[LLM|모델링] 트랜스포머 아키텍처의 진화와 실무 모델러의 구조 설계" />
+  <meta property="og:description" content="사내 AI 서비스용 LLM을 직접 설계하거나 기반 모델을 선정·개조할 때 모델러가 반드시 짚어야 할 트랜스포머 핵심 구성요소의 진화(Attention·정규화·위치인코딩·FFN·MoE)와 토크나이저·파라미터 설계 기준을 정리합니다." />
+  <meta property="og:url" content="https://euoom.github.io/post/research/llm-modeling-architecture/" />
+  <meta property="article:published_time" content="2026-12-06" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="canonical" href="https://euoom.github.io/post/research/llm-modeling-architecture/" />
+  <link rel="alternate" type="application/rss+xml" title="euoom — 블로그" href="https://euoom.github.io/feed.xml" />
+  <title>[LLM|모델링] 트랜스포머 아키텍처의 진화와 실무 모델러의 구조 설계 — euoom</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="/styles.css?v=6" />
+  <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="/calendar.js?v=20261101-1"></script>
+  <script defer src="/post.js?v=20261202-1"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <header class="site-header"><div class="shell header-inner"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">e.</span><span>euoom</span></a><nav class="site-nav" aria-label="주요 메뉴"><a href="/" class="nav-link">블로그</a><a href="https://github.com/euoom" class="nav-link" target="_blank" rel="noopener noreferrer">GitHub</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="테마 변경">☀</button></nav></div></header>
+  <main id="main" class="shell"><section class="post-detail active"><a class="back-link" href="/">← 블로그로 돌아가기</a><article><header><p class="article-kicker">🏗️ · LLM · Transformer · Architecture · GQA · MLA · MoE · RoPE · 모델설계</p><h1 class="article-title">[LLM|모델링] 트랜스포머 아키텍처의 진화와 실무 모델러의 구조 설계</h1><p class="article-summary">사내 AI 서비스용 LLM을 직접 설계하거나 기반 모델을 선정·개조할 때 모델러가 반드시 짚어야 할 트랜스포머 핵심 구성요소의 진화(Attention·정규화·위치인코딩·FFN·MoE)와 토크나이저·파라미터 설계 기준을 정리합니다.</p><div class="article-meta"><time datetime="2026-12-06">2026-12-06</time></div></header><div class="markdown-body"><aside class="callout-card callout-summary" data-callout="summary"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✦</span><strong class="callout-title">사내 AI 서비스 구축 시리즈 목차</strong></div><div class="callout-body"><ul>
+<li><strong>1부 · 기획과 제안:</strong> <a href="/post/research/llm-service-planning/">[LLM|기획] 사내 AI 서비스 TF 결성부터 제안서 통과까지</a> — 타깃·병목 정의, 수익·예산·기회비용 역산, 제안서 전략과 팀 구성</li>
+<li><strong>2부 · 학습과 데이터:</strong> <a href="/post/research/llm-data-and-training/">[LLM|데이터] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</a> — CPT·SFT·DPO·ORPO·PPO·GRPO 흐름과 현업 요청용 엑셀 스키마</li>
+<li><strong>3부 · 모델 설계 (현재 글):</strong> <code>[LLM|모델링] 트랜스포머 아키텍처의 진화와 실무 모델러의 구조 설계</code> — 트랜스포머 핵심 블록의 진화(GQA·MLA·RoPE·SwiGLU·MoE)와 모델러의 아키텍처 설계 기준</li>
+<li><strong>4부 · 서빙과 평가:</strong> <a href="/post/research/llm-service-implementation/">[LLM|서빙·평가] vLLM 서빙 최적화, Guided JSON, 그리고 골든 데이터셋 기반 Eval</a> — vLLM 서빙 최적화, Guided JSON, 관측성·폴백, 골든 데이터셋 기반 Eval</li>
+<li><strong>5부 · 신뢰성과 보안:</strong> <a href="/post/research/llm-hallucination-and-security/">[LLM|신뢰성·보안] 할루시네이션 방어와 엔터프라이즈 AI 보안 거버넌스</a> — 할루시네이션 방어(모델 내재·시스템), 프롬프트 인젝션·PII 마스킹·가드레일·에이전트 권한 통제</li>
+<li><strong>6부 · 에이전트와 시스템 통합:</strong> <a href="/post/research/llm-agent-and-integration/">[LLM|에이전트·통합] Production RAG, Tool Calling·MCP, 그리고 레거시 시스템 통합</a> — RAG, Tool Calling·MCP, 멀티에이전트, Computer Use·RPA·리버스 엔지니어링·마이그레이션</li>
+<li><strong>7부 · 지속 운영과 비용 최적화:</strong> <a href="/post/research/llm-operations-and-finops/">[LLM|지속운영·최적화] 데이터 플라이휠, 무중단 모델 교체, 그리고 AI FinOps</a> — 데이터 플라이휠, 무중단 모델 교체(Shadow/Canary), 프롬프트 캐싱·Batch·모델 증류(FinOps)</li>
+</ul>
+</div></aside>
+<p>2부에서 현업 담당자들에게 데이터 수집 요청을 보냈더라도, 현장 데이터가 당장 내일 손에 들어오는 것도 아니고, 받아오더라도 AI 팀이 학습용으로 다시 정제해야 한다. 그렇다고 데이터가 준비될 때까지 손을 놓고 기다릴 수만은 없다. 그동안 모델러(Modeler)는 <strong>임시(Dummy) 데이터라도 먼저 구성해 두고, 후보 모델 아키텍처를 확보해 실제 사내 GPU에서 학습이 1회라도 정상 완주되는지, 손실(Loss)이 원하는 방향으로 수렴할 수 있는지</strong> 미리 검증해 두어야 한다.</p>
+<p>실무에서 LLM을 구축할 때는 공개된 오픈소스 모델을 가져다 파인튜닝하는 경우가 대부분이고, 도메인 특화 모델을 바닥부터 직접 설계하더라도 십중팔구 트랜스포머(Transformer)를 뼈대로 삼는다. 하지만 &quot;좋은 모델을 그대로 가져다 쓴다&quot;에서 끝나는 경우는 드물어, 추가 학습 여부나 커스터마이징 범위(어휘 확장, 컨텍스트 길이 조정, LoRA·부분 동결 등)에 따라 준비할 작업과 인프라 요건이 완전히 달라진다. 결국 어떤 경로를 택하든 원조 트랜스포머에서 출발해 현대 LLM이 무엇을 어떻게 고쳐 썼는지 이해해야 모델 선정과 설계의 기준이 선다.</p>
+<p>이 글은 트랜스포머의 기본 뼈대부터 현대 오픈소스 LLM(Llama, Qwen, DeepSeek 등)의 진화한 설계도까지 차근차근 짚어보며, <mark class="hl">데이터를 기다리는 동안 실무 모델러가 기반 모델을 선정·검증하고 아키텍처를 커스터마이징할 때 반드시 확인해야 할 핵심 기준</mark>을 정리한다.</p>
+<hr />
+<h2>1. 트랜스포머의 뼈대와 왜 Decoder-only인가</h2>
+<p>현대 LLM의 세부 블록을 뜯어보기 전에, 먼저 <strong>트랜스포머(Transformer)의 기본 뼈대</strong>와 왜 현대 LLM이 <strong>Decoder-only</strong> 구조로 수렴했는지 짚고 넘어가자.</p>
+<h3>1-1. Encoder-Decoder에서 Decoder-only로의 전환</h3>
+<p>2017년 원조 트랜스포머(<em>Attention Is All You Need</em>)<sup id="endnote-ref-1"><a href="#endnote-1" aria-label="미주 1">[1]</a></sup>는 원래 기계 번역을 위해 <strong>인코더(Encoder)</strong>와 <strong>디코더(Decoder)</strong> 두 덩어리가 짝을 이루는 구조로 탄생했다. 이후 목적에 따라 세 갈래로 분화했는데, 일상에서 접하는 서비스에 빗대어 보면 각 계열의 성격이 한눈에 들어온다.</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 278" width="860" height="278">
+  <rect x="8" y="8" width="844" height="262" fill="#64748b" fill-opacity="0.04" />
+  <rect x="8" y="8" width="844" height="34" fill="#64748b" fill-opacity="0.14" />
+  <line x1="8" y1="8" x2="852" y2="8" stroke="#64748b" stroke-width="1.6" />
+  <line x1="8" y1="42" x2="852" y2="42" stroke="#64748b" stroke-width="1.2" />
+  <line x1="8" y1="118" x2="852" y2="118" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="8" y1="194" x2="852" y2="194" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="8" y1="270" x2="852" y2="270" stroke="#64748b" stroke-width="1.6" />
+  <line x1="168" y1="8" x2="168" y2="270" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="418" y1="8" x2="418" y2="270" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="628" y1="8" x2="628" y2="270" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+
+  <text x="88" y="29" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">아키텍처 계열</text>
+  <text x="293" y="29" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">동작 방식 및 강점</text>
+  <text x="523" y="29" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">일상 비유</text>
+  <text x="740" y="29" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">현대 실무 위치</text>
+
+  
+  <text x="24" y="75" font-size="12.5" font-weight="bold" fill="#4285F4">Encoder-only</text>
+  <text x="24" y="96" font-size="10.5" fill="#8b949e">BERT · BGE · Jev류</text>
+  <text x="182" y="68" font-size="11.5" fill="currentColor">문장 전체를 양방향으로 한꺼번에 읽음</text>
+  <text x="182" y="88" font-size="11" fill="#8b949e">의미 압축 · 분류 · 유사도 판단에 강점</text>
+  <text x="432" y="68" font-size="11.5" fill="currentColor">문서 분류기 · 검색 랭킹</text>
+  <text x="432" y="88" font-size="11" fill="#8b949e">글을 쓰지 않고 판단·점수만 반환</text>
+  <text x="642" y="68" font-size="11.5" fill="currentColor">임베딩 · 리랭커 · 분류 모델</text>
+  <text x="642" y="88" font-size="11" fill="#8b949e">RAG 검색 · 라우팅 · 의사결정 엔진</text>
+
+  
+  <text x="24" y="151" font-size="12.5" font-weight="bold" fill="#f59e0b">Encoder-Decoder</text>
+  <text x="24" y="172" font-size="10.5" fill="#8b949e">원조 Transformer · T5</text>
+  <text x="182" y="144" font-size="11.5" fill="currentColor">인코더가 입력 전체를 이해한 뒤</text>
+  <text x="182" y="164" font-size="11.5" fill="currentColor">디코더가 출력을 한 토큰씩 생성</text>
+  <text x="432" y="144" font-size="11.5" fill="currentColor">옛날 구글 번역기</text>
+  <text x="432" y="164" font-size="11" fill="#8b949e">원문을 통째로 읽고 다른 언어로 변환</text>
+  <text x="642" y="144" font-size="11.5" fill="currentColor">특수 목적 변환 모델</text>
+  <text x="642" y="164" font-size="11" fill="#8b949e">도메인 번역 · 음성인식(Whisper)</text>
+
+  
+  <rect x="8" y="194" width="844" height="76" fill="#10A37F" fill-opacity="0.07" />
+  <text x="24" y="227" font-size="12.5" font-weight="bold" fill="#10A37F">Decoder-only</text>
+  <text x="24" y="248" font-size="10.5" fill="#8b949e">GPT · Llama · DeepSeek</text>
+  <text x="182" y="220" font-size="11.5" fill="currentColor">인코더를 덜어내고 디코더만 남긴 구조</text>
+  <text x="182" y="240" font-size="11" fill="#8b949e">앞선 토큰만 보고 다음 토큰을 계속 예측</text>
+  <text x="432" y="220" font-size="11.5" fill="currentColor">키보드 다음 단어 자동완성</text>
+  <text x="432" y="240" font-size="11" fill="#8b949e">타이핑할 때 이어질 단어를 추천하는 원리</text>
+  <text x="642" y="220" font-size="11.5" font-weight="bold" fill="#10A37F">현대 범용 LLM의 표준</text>
+  <text x="642" y="240" font-size="11" fill="#8b949e">대화 · 코딩 · 요약 · 추론 전반</text>
+</svg></figure>
+<p><em>트랜스포머 3대 아키텍처 계열 비교 — 문장을 판단·분류하는 인코더 계열(임베딩·리랭커·Jev<sup id="endnote-ref-2"><a href="#endnote-2" aria-label="미주 2">[2]</a></sup>류 의사결정 모델)과 다음 단어를 이어 쓰는 디코더 계열의 역할 분담.</em></p>
+<p>원래 존재하던 인코더를 없애고 <strong>Decoder-only</strong>로 수렴한 이유는 명확하다. 요약·번역·질의응답·코딩 등 모든 태스크를 <strong>&quot;앞선 토큰을 보고 다음 토큰을 예측한다(Next Token Prediction)&quot;</strong>는 단일 학습 목표로 통일할 수 있기 때문이다. 구조가 단순해져 모델과 데이터를 키웠을 때 성능이 예측 가능하게 오르고(Scaling Law), 서빙 시에도 이전에 계산한 문맥(KV Cache)을 그대로 재사용하기에 가장 깔끔하다.</p>
+<p>전통적으로는 음성→텍스트(Whisper)처럼 입력과 출력의 형태(모달리티)가 다를 때 입력 신호 전체를 이해하고 변환하는 <strong>Encoder-Decoder</strong> 구조가 주로 쓰였다. 반면 현대 <strong>멀티모달(Multimodal) 모델</strong>은 경량 비전·오디오 인코더로 비텍스트 입력을 토큰 임베딩으로 바꾼 뒤, 텍스트 토큰과 같은 시퀀스 공간에서 <strong>Decoder-only 백본</strong> 하나로 통합 생성하는 방식이 주류다(9장에서 해부할 <code>Qwen4MoeForConditionalGeneration</code> 역시 비전 인코더와 causal 언어 디코더를 결합한 대표 사례다).</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 395" width="860" height="395">
+  <defs>
+    <marker id="tf-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+    </marker>
+    <marker id="tf-arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a855f7" />
+    </marker>
+  </defs>
+
+  
+  <text x="102" y="26" font-size="13.5" font-weight="bold" fill="#4285F4">Encoder (×N)</text>
+  <rect x="102" y="34" width="512" height="124" rx="12" fill="#4285F4" fill-opacity="0.08" stroke="#4285F4" stroke-opacity="0.55" stroke-width="1.4" />
+
+  
+  <text x="42" y="91" font-size="11.5" font-weight="bold" text-anchor="middle" fill="currentColor">입력 토큰</text>
+  <text x="42" y="107" font-size="10" text-anchor="middle" fill="#8b949e">(Inputs)</text>
+  <line x1="74" y1="96" x2="112" y2="96" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#tf-arr)" />
+
+  
+  <rect x="116" y="52" width="94" height="88" rx="8" fill="#64748b" fill-opacity="0.14" stroke="#64748b" stroke-opacity="0.5" />
+  <text x="163" y="83" font-size="10.5" font-weight="bold" text-anchor="middle" fill="currentColor">Embedding</text>
+  <text x="163" y="98" font-size="10" text-anchor="middle" fill="#8b949e">+</text>
+  <text x="163" y="113" font-size="10" text-anchor="middle" fill="currentColor">Positional Enc</text>
+
+  
+  <line x1="210" y1="96" x2="240" y2="96" stroke="#94a3b8" stroke-width="1.3" marker-end="url(#tf-arr)" />
+  <rect x="244" y="52" width="96" height="88" rx="8" fill="#4285F4" fill-opacity="0.18" stroke="#4285F4" stroke-opacity="0.65" />
+  <text x="292" y="84" font-size="10.5" font-weight="bold" text-anchor="middle" fill="currentColor">양방향</text>
+  <text x="292" y="100" font-size="10.5" font-weight="bold" text-anchor="middle" fill="currentColor">Self-Attention</text>
+  <text x="292" y="116" font-size="9.5" text-anchor="middle" fill="#8b949e">전체 문맥 참조</text>
+  
+  <path d="M 225 96 L 225 42 L 372 42 L 372 50" fill="none" stroke="#94a3b8" stroke-opacity="0.75" stroke-width="1.1" marker-end="url(#tf-arr)" />
+
+  
+  <line x1="340" y1="96" x2="352" y2="96" stroke="#94a3b8" stroke-width="1.3" marker-end="url(#tf-arr)" />
+  <rect x="355" y="52" width="36" height="88" rx="6" fill="#eab308" fill-opacity="0.14" stroke="#eab308" stroke-opacity="0.55" />
+  <text x="373" y="84" font-size="9.5" font-weight="bold" text-anchor="middle" fill="currentColor">ADD</text>
+  <text x="373" y="99" font-size="9.5" font-weight="bold" text-anchor="middle" fill="currentColor">&amp;</text>
+  <text x="373" y="114" font-size="9.5" font-weight="bold" text-anchor="middle" fill="currentColor">NORM</text>
+
+  
+  <line x1="391" y1="96" x2="418" y2="96" stroke="#94a3b8" stroke-width="1.3" marker-end="url(#tf-arr)" />
+  <rect x="422" y="52" width="94" height="88" rx="8" fill="#38bdf8" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.6" />
+  <text x="469" y="91" font-size="10.5" font-weight="bold" text-anchor="middle" fill="currentColor">Feed Forward</text>
+  <text x="469" y="107" font-size="10" text-anchor="middle" fill="#8b949e">(FFN)</text>
+  
+  <path d="M 404 96 L 404 42 L 551 42 L 551 50" fill="none" stroke="#94a3b8" stroke-opacity="0.75" stroke-width="1.1" marker-end="url(#tf-arr)" />
+
+  
+  <line x1="516" y1="96" x2="530" y2="96" stroke="#94a3b8" stroke-width="1.3" marker-end="url(#tf-arr)" />
+  <rect x="533" y="52" width="36" height="88" rx="6" fill="#eab308" fill-opacity="0.14" stroke="#eab308" stroke-opacity="0.55" />
+  <text x="551" y="84" font-size="9.5" font-weight="bold" text-anchor="middle" fill="currentColor">ADD</text>
+  <text x="551" y="99" font-size="9.5" font-weight="bold" text-anchor="middle" fill="currentColor">&amp;</text>
+  <text x="551" y="114" font-size="9.5" font-weight="bold" text-anchor="middle" fill="currentColor">NORM</text>
+
+  
+  <path d="M 624 40 L 634 40 L 634 152 L 624 152" fill="none" stroke="#4285F4" stroke-opacity="0.6" stroke-width="1.3" stroke-dasharray="3,3" />
+  <text x="646" y="88" font-size="11" font-weight="bold" fill="#4285F4">문맥 압축 &amp; 이해</text>
+  <text x="646" y="105" font-size="10" fill="#8b949e">(Encoder-only의 기반)</text>
+
+  
+  <path d="M 569 96 C 606 96, 606 182, 502 182 L 434 182 C 422 182, 422 192, 422 252" fill="none" stroke="#a855f7" stroke-width="2" marker-end="url(#tf-arr-purple)" />
+  <path d="M 422 214 L 448 214 L 448 252" fill="none" stroke="#a855f7" stroke-width="1.6" marker-end="url(#tf-arr-purple)" />
+  <text x="610" y="174" font-size="10.5" font-weight="bold" fill="#a855f7">K, V (Key &amp; Value) 전달</text>
+
+  
+  <rect x="496" y="190" width="352" height="36" rx="7" fill="#10A37F" fill-opacity="0.09" stroke="#10A37F" stroke-opacity="0.4" stroke-dasharray="3,3" />
+  <text x="508" y="205" font-size="10" font-weight="bold" fill="#10A37F">★ Decoder-only (현대 LLM)는 위쪽 Encoder와</text>
+  <text x="508" y="219" font-size="10" fill="#10A37F">   Cross-Attention 연결을 제거하고 단일 디코더로만 동작</text>
+
+  
+  <text x="102" y="230" font-size="13.5" font-weight="bold" fill="#f59e0b">Decoder (×N)</text>
+  <rect x="102" y="238" width="668" height="124" rx="12" fill="#f59e0b" fill-opacity="0.07" stroke="#f59e0b" stroke-opacity="0.55" stroke-width="1.4" />
+
+  
+  <text x="42" y="291" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">이전 출력</text>
+  <text x="42" y="306" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">토큰</text>
+  <text x="42" y="321" font-size="9.5" text-anchor="middle" fill="#8b949e">(Outputs)</text>
+  <line x1="74" y1="300" x2="110" y2="300" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#tf-arr)" />
+
+  
+  <rect x="114" y="256" width="86" height="88" rx="8" fill="#64748b" fill-opacity="0.14" stroke="#64748b" stroke-opacity="0.5" />
+  <text x="157" y="287" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">Embedding</text>
+  <text x="157" y="302" font-size="9.5" text-anchor="middle" fill="#8b949e">+</text>
+  <text x="157" y="317" font-size="9.5" text-anchor="middle" fill="currentColor">Positional Enc</text>
+
+  
+  <line x1="200" y1="300" x2="222" y2="300" stroke="#94a3b8" stroke-width="1.3" marker-end="url(#tf-arr)" />
+  <rect x="226" y="256" width="92" height="88" rx="8" fill="#f59e0b" fill-opacity="0.18" stroke="#f59e0b" stroke-opacity="0.65" />
+  <text x="272" y="286" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">Masked</text>
+  <text x="272" y="301" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">Self-Attention</text>
+  <text x="272" y="317" font-size="9.5" text-anchor="middle" fill="#8b949e">(단방향)</text>
+  
+  <path d="M 211 300 L 211 352 L 346 352 L 346 346" fill="none" stroke="#94a3b8" stroke-opacity="0.75" stroke-width="1.1" marker-end="url(#tf-arr)" />
+
+  
+  <line x1="318" y1="300" x2="328" y2="300" stroke="#94a3b8" stroke-width="1.3" marker-end="url(#tf-arr)" />
+  <rect x="330" y="256" width="34" height="88" rx="6" fill="#eab308" fill-opacity="0.14" stroke="#eab308" stroke-opacity="0.55" />
+  <text x="347" y="288" font-size="9" font-weight="bold" text-anchor="middle" fill="currentColor">ADD</text>
+  <text x="347" y="303" font-size="9" font-weight="bold" text-anchor="middle" fill="currentColor">&amp;</text>
+  <text x="347" y="318" font-size="9" font-weight="bold" text-anchor="middle" fill="currentColor">NORM</text>
+
+  
+  <line x1="364" y1="300" x2="388" y2="300" stroke="#94a3b8" stroke-width="1.3" marker-end="url(#tf-arr)" />
+  <rect x="392" y="256" width="86" height="88" rx="8" fill="#a855f7" fill-opacity="0.18" stroke="#a855f7" stroke-opacity="0.7" />
+  <text x="435" y="295" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">Cross-</text>
+  <text x="435" y="311" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">Attention</text>
+  
+  <path d="M 374 300 L 374 352 L 507 352 L 507 346" fill="none" stroke="#94a3b8" stroke-opacity="0.75" stroke-width="1.1" marker-end="url(#tf-arr)" />
+
+  
+  <line x1="478" y1="300" x2="488" y2="300" stroke="#94a3b8" stroke-width="1.3" marker-end="url(#tf-arr)" />
+  <rect x="490" y="256" width="34" height="88" rx="6" fill="#eab308" fill-opacity="0.14" stroke="#eab308" stroke-opacity="0.55" />
+  <text x="507" y="288" font-size="9" font-weight="bold" text-anchor="middle" fill="currentColor">ADD</text>
+  <text x="507" y="303" font-size="9" font-weight="bold" text-anchor="middle" fill="currentColor">&amp;</text>
+  <text x="507" y="318" font-size="9" font-weight="bold" text-anchor="middle" fill="currentColor">NORM</text>
+
+  
+  <line x1="524" y1="300" x2="542" y2="300" stroke="#94a3b8" stroke-width="1.3" marker-end="url(#tf-arr)" />
+  <rect x="546" y="256" width="80" height="88" rx="8" fill="#38bdf8" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.6" />
+  <text x="586" y="295" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">Feed Forward</text>
+  <text x="586" y="311" font-size="9.5" text-anchor="middle" fill="#8b949e">(FFN)</text>
+  
+  <path d="M 532 300 L 532 352 L 655 352 L 655 346" fill="none" stroke="#94a3b8" stroke-opacity="0.75" stroke-width="1.1" marker-end="url(#tf-arr)" />
+
+  
+  <line x1="626" y1="300" x2="636" y2="300" stroke="#94a3b8" stroke-width="1.3" marker-end="url(#tf-arr)" />
+  <rect x="638" y="256" width="34" height="88" rx="6" fill="#eab308" fill-opacity="0.14" stroke="#eab308" stroke-opacity="0.55" />
+  <text x="655" y="288" font-size="9" font-weight="bold" text-anchor="middle" fill="currentColor">ADD</text>
+  <text x="655" y="303" font-size="9" font-weight="bold" text-anchor="middle" fill="currentColor">&amp;</text>
+  <text x="655" y="318" font-size="9" font-weight="bold" text-anchor="middle" fill="currentColor">NORM</text>
+
+  
+  <line x1="668" y1="300" x2="682" y2="300" stroke="#94a3b8" stroke-width="1.3" marker-end="url(#tf-arr)" />
+  <rect x="686" y="256" width="68" height="88" rx="8" fill="#10A37F" fill-opacity="0.18" stroke="#10A37F" stroke-opacity="0.65" />
+  <text x="720" y="295" font-size="9.5" font-weight="bold" text-anchor="middle" fill="currentColor">Linear &amp;</text>
+  <text x="720" y="311" font-size="9.5" font-weight="bold" text-anchor="middle" fill="currentColor">Softmax</text>
+
+  
+  <line x1="754" y1="300" x2="782" y2="300" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#tf-arr)" />
+  <text x="820" y="291" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">다음 토큰</text>
+  <text x="820" y="306" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">예측</text>
+  <text x="820" y="321" font-size="9.5" text-anchor="middle" fill="#8b949e">(Next Token)</text>
+
+  
+  <path d="M 114 368 L 114 375 L 754 375 L 754 368" fill="none" stroke="#f59e0b" stroke-opacity="0.6" stroke-width="1.3" stroke-dasharray="3,3" />
+  <text x="434" y="390" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#f59e0b">순차 생성 (Decoder-only의 기반)</text>
+</svg></figure>
+<p><em>원조 트랜스포머(Encoder-Decoder)의 가로형 전체 구조 — 상단 Encoder만 사용하면 Encoder-only(BERT·임베딩 모델), 하단 Decoder에서 Cross-Attention 연결만 제거하면 현대 LLM의 표준인 Decoder-only 구조가 된다.</em></p>
+<p>인코더를 덜어낸 Decoder-only를 계속 트랜스포머라고 부르는 이유는, 블록 내부의 핵심 연산 골격(<strong>Self-Attention + Residual + Norm + FFN의 반복 적층</strong>)이 원조와 동일하기 때문이다.</p>
+<h3>1-2. Decoder-only의 데이터 흐름과 핵심 블록의 실무적 역할</h3>
+<p>Decoder-only LLM이 프롬프트를 받아 다음 토큰 하나를 예측할 때까지, 데이터는 <strong>토크나이저 → 임베딩 → <span class="math-inline">$N$</span>개의 디코더 블록 → LM Head</strong> 순으로 흐른다. 실무 모델러 관점에서 각 구간이 학습·서빙 비용에 어떤 영향을 미치는지 짚어보자.</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 225" width="860" height="225">
+  <defs>
+    <marker id="df-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+    </marker>
+    <marker id="df-arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+    </marker>
+  </defs>
+
+  
+  <rect x="12" y="34" width="116" height="104" rx="8" fill="#64748b" fill-opacity="0.12" stroke="#64748b" stroke-opacity="0.5" />
+  <text x="70" y="62" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">Tokenizer</text>
+  <text x="70" y="81" font-size="9.5" text-anchor="middle" fill="#8b949e">"사내 규정 요약"</text>
+  <text x="70" y="97" font-size="9.5" text-anchor="middle" fill="#8b949e">↓</text>
+  <text x="70" y="113" font-size="9.5" font-weight="bold" text-anchor="middle" fill="#38bdf8">[1402, 8821, 910]</text>
+  <text x="70" y="156" font-size="9.5" text-anchor="middle" fill="#8b949e">한국어 압축률(Fertility)</text>
+  <text x="70" y="170" font-size="9.5" text-anchor="middle" fill="#8b949e">→ 시퀀스 길이 결정</text>
+
+  
+  <line x1="128" y1="86" x2="152" y2="86" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#df-arr)" />
+  <rect x="156" y="34" width="116" height="104" rx="8" fill="#4285F4" fill-opacity="0.14" stroke="#4285F4" stroke-opacity="0.55" />
+  <text x="214" y="66" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">Embedding</text>
+  <text x="214" y="85" font-size="9.5" text-anchor="middle" fill="#8b949e">토큰 ID → 벡터 변환</text>
+  <text x="214" y="105" font-size="9.5" font-weight="bold" text-anchor="middle" fill="#4285F4">(Seq × d_model)</text>
+  <text x="214" y="156" font-size="9.5" text-anchor="middle" fill="#8b949e">어휘 확장 시</text>
+  <text x="214" y="170" font-size="9.5" text-anchor="middle" fill="#8b949e">행렬 크기 재조정</text>
+
+  
+  <line x1="272" y1="86" x2="296" y2="86" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#df-arr)" />
+  <rect x="300" y="20" width="330" height="132" rx="10" fill="#10A37F" fill-opacity="0.08" stroke="#10A37F" stroke-opacity="0.55" stroke-width="1.4" />
+  <text x="465" y="39" font-size="11" font-weight="bold" text-anchor="middle" fill="#10A37F">Decoder Block (×N Layers)</text>
+
+  
+  <rect x="314" y="52" width="136" height="84" rx="7" fill="#10A37F" fill-opacity="0.16" stroke="#10A37F" stroke-opacity="0.6" />
+  <text x="382" y="76" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">Pre-Norm +</text>
+  <text x="382" y="91" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">Causal Self-Attention</text>
+  <text x="382" y="109" font-size="9" text-anchor="middle" fill="#8b949e">토큰 간 문맥 결합 (Q·K·V)</text>
+  <text x="382" y="124" font-size="9" font-weight="bold" text-anchor="middle" fill="#f59e0b">→ K, V를 캐시에 적재</text>
+
+  <line x1="450" y1="94" x2="476" y2="94" stroke="#94a3b8" stroke-width="1.3" marker-end="url(#df-arr)" />
+
+  <rect x="480" y="52" width="136" height="84" rx="7" fill="#38bdf8" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.6" />
+  <text x="548" y="76" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">Pre-Norm +</text>
+  <text x="548" y="91" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">FFN (또는 MoE)</text>
+  <text x="548" y="109" font-size="9" text-anchor="middle" fill="#8b949e">토큰별 지식 인출·가공</text>
+  <text x="548" y="124" font-size="9" font-weight="bold" text-anchor="middle" fill="#38bdf8">전체 파라미터의 ~2/3</text>
+
+  
+  <path d="M 382 136 L 382 182 L 414 182" fill="none" stroke="#f59e0b" stroke-width="1.4" stroke-dasharray="3,3" marker-end="url(#df-arr-amber)" />
+  <rect x="418" y="166" width="212" height="34" rx="6" fill="#f59e0b" fill-opacity="0.12" stroke="#f59e0b" stroke-opacity="0.55" />
+  <text x="524" y="181" font-size="9.5" font-weight="bold" text-anchor="middle" fill="#f59e0b">KV Cache (GPU VRAM 병목 지점)</text>
+  <text x="524" y="194" font-size="9" text-anchor="middle" fill="currentColor">레이어 수 × 시퀀스 길이만큼 누적</text>
+
+  
+  <line x1="630" y1="86" x2="654" y2="86" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#df-arr)" />
+  <rect x="658" y="34" width="116" height="104" rx="8" fill="#a855f7" fill-opacity="0.15" stroke="#a855f7" stroke-opacity="0.55" />
+  <text x="716" y="66" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">LM Head</text>
+  <text x="716" y="85" font-size="9.5" text-anchor="middle" fill="#8b949e">어휘 사전 차원 투영</text>
+  <text x="716" y="105" font-size="9.5" font-weight="bold" text-anchor="middle" fill="#a855f7">Logits → Softmax</text>
+  <text x="716" y="156" font-size="9.5" text-anchor="middle" fill="#8b949e">Vocab이 클수록</text>
+  <text x="716" y="170" font-size="9.5" text-anchor="middle" fill="#8b949e">출력층 연산량 증가</text>
+
+  
+  <line x1="774" y1="86" x2="796" y2="86" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#df-arr)" />
+  <text x="828" y="82" font-size="10.5" font-weight="bold" text-anchor="middle" fill="currentColor">다음</text>
+  <text x="828" y="97" font-size="10.5" font-weight="bold" text-anchor="middle" fill="currentColor">토큰</text>
+</svg></figure>
+<p><em>Decoder-only LLM의 1회 순전파(Forward Pass) 데이터 흐름과 실무 병목 지점 — 어텐션 층에서 누적되는 KV Cache는 서빙 VRAM을, FFN 층은 전체 파라미터 용량과 연산량(FLOPs)을 지배한다.</em></p>
+<ol>
+<li><strong>토크나이저 &amp; 임베딩 (<code>Tokenizer</code> → <code>Embedding</code>):</strong> 입력 텍스트를 정수 ID 시퀀스로 분할한 뒤 <span class="math-inline">$d_{\text{model}}$</span> 차원의 밀집 벡터로 매핑한다. 한국어 문장을 얼마나 적은 토큰으로 압축하느냐(Token Fertility)가 곧 입력 시퀀스 길이와 추론 단가를 결정한다.</li>
+<li><strong>Causal Self-Attention (문맥 결합 &amp; KV Cache 생성):</strong> 현재 토큰(<span class="math-inline">$Q$</span>)이 이전 토큰들(<span class="math-inline">$K, V$</span>)과 얼마나 관련 있는지 계산해 문맥 정보를 모은다. 디코더는 미래 토큰을 미리 보지 못하도록 단방향 마스크(Causal Mask)를 적용하며, 한 번 계산한 과거 토큰의 <span class="math-inline">$K, V$</span> 벡터는 다음 토큰 생성 때 재계산하지 않도록 <strong>KV Cache</strong>에 보관한다. 서빙 시 동시 접속자와 컨텍스트 길이가 늘어날 때 GPU VRAM을 가장 먼저 고갈시키는 주범이 바로 이 캐시다.</li>
+<li><strong>FFN (Feed-Forward Network, 지식 인출과 가공):</strong> 어텐션이 토큰 간 관계를 엮어주었다면, FFN은 각 토큰 벡터를 독립적으로 비선형 변환하며 사전학습 과정에서 축적한 언어·도메인 지식을 꺼내 가공한다. 일반 Dense 모델 기준으로 <strong>전체 파라미터의 약 2/3가 FFN에 집중</strong>되어 있어, 모델 크기와 추론 연산량(FLOPs)을 좌우한다.</li>
+<li><strong>잔차 연결(Residual) &amp; 정규화(Norm) → LM Head:</strong> 각 서브레이어마다 원본 입력을 출력에 그대로 더해주는 잔차 연결(<span class="math-inline">$x + f(x)$</span>)과 정규화가 수십 개 층을 쌓아도 기울기가 소실·폭발하지 않게 지탱한다. 마지막 블록을 통과한 최종 토큰 벡터는 <strong>LM Head</strong>를 거쳐 어휘 사전(<code>vocab_size</code>) 크기의 로짓(Logits)으로 변환되고, 확률 분포에 따라 다음 토큰 하나가 선택된다.</li>
+</ol>
+<p>이처럼 Decoder-only 모델은 토큰을 한 글자씩 순차 생성(Autoregressive)할 때마다 수십 GB에 달하는 <strong>모델 가중치 전체와 누적된 KV Cache를 메모리에서 매번 읽어와야</strong> 한다. 연산량(FLOPs)보다 데이터를 퍼 나르는 속도가 전체 성능을 좌우하는 이 <strong>메모리 대역폭 병목(Memory-bound)</strong> 특성 때문에, 현대 AI 인프라는 고대역폭 메모리(HBM)를 탑재한 GPU와 행렬·데이터 흐름을 추론 전용으로 극대화한 <strong>NPU</strong>가 필수적인 구조로 진화했다(구체적인 하드웨어 정합성은 <strong>7장</strong>에서 다룬다).</p>
+<hr />
+<h2>2. 원조 트랜스포머에서 현대 LLM(Llama · DeepSeek)까지의 진화</h2>
+<p>사실 실무에서는 원조 트랜스포머(2017)를 모른 채 최신 오픈소스 모델만 가져다 써도 당장 서비스는 돌아간다. 그럼에도 <strong>&quot;원조에서 어떤 문제가 터졌고, 이를 어떻게 고쳤는가&quot;</strong>의 계보를 짚고 넘어가야 하는 이유는 분명하다. 직접 모델을 추가 학습(CPT·SFT)하거나 사내 환경에 맞춰 서빙·최적화하다가 <strong>학습 발산, 메모리 부족(OOM), 긴 문서 성능 저하</strong> 같은 유사한 문제에 부딪혔을 때, 정확히 어느 블록이 원인인지 짚어내고 <strong>해결의 키워드</strong>를 잡아낼 수 있기 때문이다.</p>
+<p>1장에서 본 원조 트랜스포머(2017)의 블록 뼈대는 그대로 살아 있지만, <strong>실제 내부 부품은 거의 전부 교체</strong>되었다. 원조 설계는 수백 메가바이트 규모의 번역 모델을 짧은 문장(512 토큰)으로 학습하던 시절에 맞춰져 있었기 때문에, 수십~수백억 파라미터와 수만 토큰 컨텍스트를 다루는 현대 LLM에 그대로 쓰면 <strong>학습 발산(기울기 폭발), 서빙 VRAM 고갈(KV Cache 폭발), 학습한 길이보다 긴 문장 입력 시 성능 붕괴</strong>라는 세 가지 벽에 즉시 부딪힌다.</p>
+<p>현대 오픈소스 LLM(Llama 3 · Qwen 2.5/3 · DeepSeek-V3)은 이 한계를 돌파하기 위해 Decoder Block 내부의 <strong>Attention 파트</strong>와 <strong>FFN 파트</strong>의 부품을 아래처럼 통째로 교체했다. 이어지는 <strong>3장~5장</strong>에서 각 부품의 설계 원리를 하나씩 뜯어보기에 앞서, 어느 위치에서 어떤 문제가 터졌고 무엇으로 교체되었는지 한눈에 확인해 두자.</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 390" width="860" height="390">
+  <defs>
+    <marker id="zm-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+    </marker>
+    <marker id="zm-down" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10A37F" />
+    </marker>
+  </defs>
+
+  
+  <rect x="16" y="16" width="104" height="58" rx="7" fill="#64748b" fill-opacity="0.1" stroke="#64748b" stroke-opacity="0.4" />
+  <text x="68" y="49" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#8b949e">Tokenizer</text>
+
+  <line x1="120" y1="45" x2="142" y2="45" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#zm-arr)" />
+  <rect x="146" y="16" width="104" height="58" rx="7" fill="#4285F4" fill-opacity="0.1" stroke="#4285F4" stroke-opacity="0.4" />
+  <text x="198" y="49" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#8b949e">Embedding</text>
+
+  <line x1="250" y1="45" x2="272" y2="45" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#zm-arr)" />
+
+  
+  <rect x="276" y="8" width="390" height="76" rx="9" fill="#10A37F" fill-opacity="0.06" stroke="#10A37F" stroke-opacity="0.55" stroke-width="1.3" />
+  <text x="471" y="23" font-size="9.5" font-weight="bold" text-anchor="middle" fill="#10A37F">Decoder Block (×N Layers) — 내부 부품 교체 대상</text>
+
+  
+  <rect x="290" y="30" width="170" height="46" rx="6" fill="#10A37F" fill-opacity="0.18" stroke="#10A37F" stroke-opacity="0.75" stroke-width="1.3" />
+  <text x="375" y="50" font-size="10.5" font-weight="bold" text-anchor="middle" fill="currentColor">① Attention · 위치 · 정규화</text>
+  <text x="375" y="65" font-size="9" text-anchor="middle" fill="#8b949e">문맥 결합 및 KV Cache 적재</text>
+
+  <line x1="460" y1="53" x2="480" y2="53" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#zm-arr)" />
+
+  
+  <rect x="484" y="30" width="170" height="46" rx="6" fill="#38bdf8" fill-opacity="0.18" stroke="#38bdf8" stroke-opacity="0.75" stroke-width="1.3" />
+  <text x="569" y="50" font-size="10.5" font-weight="bold" text-anchor="middle" fill="currentColor">② FFN · 확장 구조</text>
+  <text x="569" y="65" font-size="9" text-anchor="middle" fill="#8b949e">지식 인출 · 전체 파라미터 ~2/3</text>
+
+  <line x1="666" y1="45" x2="688" y2="45" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#zm-arr)" />
+  <rect x="692" y="16" width="104" height="58" rx="7" fill="#a855f7" fill-opacity="0.1" stroke="#a855f7" stroke-opacity="0.4" />
+  <text x="744" y="49" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#8b949e">LM Head</text>
+
+  <line x1="796" y1="45" x2="816" y2="45" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#zm-arr)" />
+  <text x="838" y="49" font-size="10" font-weight="bold" text-anchor="middle" fill="#8b949e">토큰</text>
+
+  
+  
+  <path d="M 290 76 L 70 132 L 486 132 L 460 76 Z" fill="#10A37F" fill-opacity="0.05" />
+  <line x1="290" y1="76" x2="70" y2="132" stroke="#10A37F" stroke-opacity="0.65" stroke-width="1.3" stroke-dasharray="4,3" />
+  <line x1="460" y1="76" x2="486" y2="132" stroke="#10A37F" stroke-opacity="0.65" stroke-width="1.3" stroke-dasharray="4,3" />
+
+  
+  <path d="M 484 76 L 510 132 L 844 132 L 654 76 Z" fill="#38bdf8" fill-opacity="0.05" />
+  <line x1="484" y1="76" x2="510" y2="132" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.3" stroke-dasharray="4,3" />
+  <line x1="654" y1="76" x2="844" y2="132" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.3" stroke-dasharray="4,3" />
+
+  
+  <rect x="12" y="138" width="48" height="102" rx="6" fill="#ef4444" fill-opacity="0.12" stroke="#ef4444" stroke-opacity="0.5" />
+  <text x="36" y="182" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#ef4444">기존</text>
+  <text x="36" y="200" font-size="9.5" text-anchor="middle" fill="#ef4444">(2017)</text>
+
+  <rect x="12" y="274" width="48" height="102" rx="6" fill="#10A37F" fill-opacity="0.14" stroke="#10A37F" stroke-opacity="0.55" />
+  <text x="36" y="318" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#10A37F">교체</text>
+  <text x="36" y="336" font-size="9.5" text-anchor="middle" fill="#10A37F">(현대)</text>
+
+  
+  
+  <rect x="70" y="138" width="416" height="102" rx="8" fill="#ef4444" fill-opacity="0.04" stroke="#ef4444" stroke-opacity="0.4" stroke-width="1.2" />
+  
+  <rect x="80" y="148" width="126" height="82" rx="6" fill="#64748b" fill-opacity="0.1" stroke="#64748b" stroke-opacity="0.4" />
+  <text x="143" y="168" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">Absolute PE</text>
+  <text x="143" y="184" font-size="8.5" text-anchor="middle" fill="#8b949e">임베딩 직후 1회 가산</text>
+  <rect x="87" y="194" width="112" height="28" rx="4" fill="#ef4444" fill-opacity="0.13" />
+  <text x="143" y="206" font-size="8.5" font-weight="bold" text-anchor="middle" fill="#ef4444">학습보다 긴 문장</text>
+  <text x="143" y="217" font-size="8.5" font-weight="bold" text-anchor="middle" fill="#ef4444">입력 시 성능 붕괴</text>
+
+  
+  <rect x="215" y="148" width="126" height="82" rx="6" fill="#64748b" fill-opacity="0.1" stroke="#64748b" stroke-opacity="0.4" />
+  <text x="278" y="168" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">MHA</text>
+  <text x="278" y="184" font-size="8.5" text-anchor="middle" fill="#8b949e">모든 Q마다 개별 KV</text>
+  <rect x="222" y="194" width="112" height="28" rx="4" fill="#ef4444" fill-opacity="0.13" />
+  <text x="278" y="206" font-size="8.5" font-weight="bold" text-anchor="middle" fill="#ef4444">KV Cache 폭발</text>
+  <text x="278" y="217" font-size="8.5" font-weight="bold" text-anchor="middle" fill="#ef4444">VRAM·대역폭 병목</text>
+
+  
+  <rect x="350" y="148" width="126" height="82" rx="6" fill="#64748b" fill-opacity="0.1" stroke="#64748b" stroke-opacity="0.4" />
+  <text x="413" y="168" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">Post-LN</text>
+  <text x="413" y="184" font-size="8.5" text-anchor="middle" fill="#8b949e">잔차 뒤 정규화</text>
+  <rect x="357" y="194" width="112" height="28" rx="4" fill="#ef4444" fill-opacity="0.13" />
+  <text x="413" y="206" font-size="8.5" font-weight="bold" text-anchor="middle" fill="#ef4444">층이 깊어지면</text>
+  <text x="413" y="217" font-size="8.5" font-weight="bold" text-anchor="middle" fill="#ef4444">기울기 소실·발산</text>
+
+  
+  <line x1="143" y1="242" x2="143" y2="270" stroke="#10A37F" stroke-width="1.8" marker-end="url(#zm-down)" />
+  <line x1="278" y1="242" x2="278" y2="270" stroke="#10A37F" stroke-width="1.8" marker-end="url(#zm-down)" />
+  <line x1="413" y1="242" x2="413" y2="270" stroke="#10A37F" stroke-width="1.8" marker-end="url(#zm-down)" />
+
+  
+  <rect x="70" y="274" width="416" height="102" rx="8" fill="#10A37F" fill-opacity="0.05" stroke="#10A37F" stroke-opacity="0.5" stroke-width="1.3" />
+  
+  <rect x="80" y="284" width="126" height="82" rx="6" fill="#4285F4" fill-opacity="0.14" stroke="#4285F4" stroke-opacity="0.55" />
+  <text x="143" y="304" font-size="10.5" font-weight="bold" text-anchor="middle" fill="currentColor">RoPE</text>
+  <text x="143" y="320" font-size="8.5" text-anchor="middle" fill="#8b949e">매 층 Q·K에 회전 적용</text>
+  <rect x="87" y="330" width="112" height="28" rx="4" fill="#10A37F" fill-opacity="0.14" />
+  <text x="143" y="342" font-size="8.5" font-weight="bold" text-anchor="middle" fill="#10A37F">긴 문장 확장 용이</text>
+  <text x="143" y="353" font-size="8.5" text-anchor="middle" fill="currentColor">(32K~128K+ YaRN)</text>
+
+  
+  <rect x="215" y="284" width="126" height="82" rx="6" fill="#10A37F" fill-opacity="0.16" stroke="#10A37F" stroke-opacity="0.65" />
+  <text x="278" y="304" font-size="10.5" font-weight="bold" text-anchor="middle" fill="currentColor">GQA / MLA</text>
+  <text x="278" y="320" font-size="8.5" text-anchor="middle" fill="#8b949e">KV 공유 · 잠재 압축</text>
+  <rect x="222" y="330" width="112" height="28" rx="4" fill="#10A37F" fill-opacity="0.14" />
+  <text x="278" y="342" font-size="8.5" font-weight="bold" text-anchor="middle" fill="#10A37F">KV Cache 급감</text>
+  <text x="278" y="353" font-size="8.5" text-anchor="middle" fill="currentColor">동시 서빙 배치 급증</text>
+
+  
+  <rect x="350" y="284" width="126" height="82" rx="6" fill="#eab308" fill-opacity="0.14" stroke="#eab308" stroke-opacity="0.55" />
+  <text x="413" y="304" font-size="10.5" font-weight="bold" text-anchor="middle" fill="currentColor">Pre-RMSNorm</text>
+  <text x="413" y="320" font-size="8.5" text-anchor="middle" fill="#8b949e">Attn·FFN 앞단(층당 2회)</text>
+  <rect x="357" y="330" width="112" height="28" rx="4" fill="#10A37F" fill-opacity="0.14" />
+  <text x="413" y="342" font-size="8.5" font-weight="bold" text-anchor="middle" fill="#10A37F">안정적 초심층 학습</text>
+  <text x="413" y="353" font-size="8.5" text-anchor="middle" fill="currentColor">정규화 연산 절감</text>
+
+  
+  
+  <rect x="510" y="138" width="334" height="102" rx="8" fill="#ef4444" fill-opacity="0.04" stroke="#ef4444" stroke-opacity="0.4" stroke-width="1.2" />
+  
+  <rect x="522" y="148" width="150" height="82" rx="6" fill="#64748b" fill-opacity="0.1" stroke="#64748b" stroke-opacity="0.4" />
+  <text x="597" y="168" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">ReLU + 2-Layer FFN</text>
+  <text x="597" y="184" font-size="8.5" text-anchor="middle" fill="#8b949e">단순 비선형 활성화</text>
+  <rect x="530" y="194" width="134" height="28" rx="4" fill="#ef4444" fill-opacity="0.13" />
+  <text x="597" y="206" font-size="8.5" font-weight="bold" text-anchor="middle" fill="#ef4444">동일 파라미터 대비</text>
+  <text x="597" y="217" font-size="8.5" font-weight="bold" text-anchor="middle" fill="#ef4444">표현력·수렴 효율 한계</text>
+
+  
+  <rect x="682" y="148" width="150" height="82" rx="6" fill="#64748b" fill-opacity="0.1" stroke="#64748b" stroke-opacity="0.4" />
+  <text x="757" y="168" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">Dense (전체 활성)</text>
+  <text x="757" y="184" font-size="8.5" text-anchor="middle" fill="#8b949e">매 토큰 전체 가중치 연산</text>
+  <rect x="690" y="194" width="134" height="28" rx="4" fill="#ef4444" fill-opacity="0.13" />
+  <text x="757" y="206" font-size="8.5" font-weight="bold" text-anchor="middle" fill="#ef4444">모델을 키울수록</text>
+  <text x="757" y="217" font-size="8.5" font-weight="bold" text-anchor="middle" fill="#ef4444">추론 비용(FLOPs) 폭증</text>
+
+  
+  <line x1="597" y1="242" x2="597" y2="270" stroke="#10A37F" stroke-width="1.8" marker-end="url(#zm-down)" />
+  <line x1="757" y1="242" x2="757" y2="270" stroke="#10A37F" stroke-width="1.8" marker-end="url(#zm-down)" />
+
+  
+  <rect x="510" y="274" width="334" height="102" rx="8" fill="#10A37F" fill-opacity="0.05" stroke="#10A37F" stroke-opacity="0.5" stroke-width="1.3" />
+  
+  <rect x="522" y="284" width="150" height="82" rx="6" fill="#38bdf8" fill-opacity="0.15" stroke="#38bdf8" stroke-opacity="0.6" />
+  <text x="597" y="304" font-size="10.5" font-weight="bold" text-anchor="middle" fill="currentColor">SwiGLU</text>
+  <text x="597" y="320" font-size="8.5" text-anchor="middle" fill="#8b949e">게이트 선형 유닛 (8/3d)</text>
+  <rect x="530" y="330" width="134" height="28" rx="4" fill="#10A37F" fill-opacity="0.14" />
+  <text x="597" y="342" font-size="8.5" font-weight="bold" text-anchor="middle" fill="#10A37F">표현력·수렴 품질↑</text>
+  <text x="597" y="353" font-size="8.5" text-anchor="middle" fill="currentColor">현대 LLM 기본 활성화</text>
+
+  
+  <rect x="682" y="284" width="150" height="82" rx="6" fill="#a855f7" fill-opacity="0.15" stroke="#a855f7" stroke-opacity="0.6" />
+  <text x="757" y="304" font-size="10.5" font-weight="bold" text-anchor="middle" fill="currentColor">Sparse MoE (선택적)</text>
+  <text x="757" y="320" font-size="8.5" text-anchor="middle" fill="#8b949e">일부·전체 FFN 층 분할</text>
+  <rect x="690" y="330" width="134" height="28" rx="4" fill="#10A37F" fill-opacity="0.14" />
+  <text x="757" y="342" font-size="8.5" font-weight="bold" text-anchor="middle" fill="#10A37F">지식↑ · FLOPs 고정</text>
+  <text x="757" y="353" font-size="8.5" text-anchor="middle" fill="currentColor">대형 모델 고속 서빙</text>
+</svg></figure>
+<p><em>Decoder Block 내부의 두 핵심 구역(Attention · FFN)을 확대해 본 원조(2017) vs 현대 LLM 부품 교체 매핑 — 1-2의 전체 흐름도에서 정확히 어느 구역이 어떤 병목 때문에 교체되었는지 연결해 보여준다.</em></p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 392" width="860" height="392">
+  <rect x="8" y="8" width="844" height="376" fill="#64748b" fill-opacity="0.04" />
+  <rect x="8" y="8" width="844" height="34" fill="#64748b" fill-opacity="0.14" />
+  <line x1="8" y1="8" x2="852" y2="8" stroke="#64748b" stroke-width="1.6" />
+  <line x1="8" y1="42" x2="852" y2="42" stroke="#64748b" stroke-width="1.2" />
+  <line x1="8" y1="110" x2="852" y2="110" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="8" y1="178" x2="852" y2="178" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="8" y1="246" x2="852" y2="246" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="8" y1="314" x2="852" y2="314" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="8" y1="384" x2="852" y2="384" stroke="#64748b" stroke-width="1.6" />
+
+  <line x1="132" y1="8" x2="132" y2="384" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="364" y1="8" x2="364" y2="384" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+
+  
+  <text x="70" y="29" font-size="11.5" font-weight="bold" text-anchor="middle" fill="currentColor">구성 요소</text>
+  <text x="248" y="29" font-size="11.5" font-weight="bold" text-anchor="middle" fill="currentColor">원조 (2017) → 현대 표준</text>
+  <text x="608" y="29" font-size="11.5" font-weight="bold" text-anchor="middle" fill="currentColor">교체 이유 및 실무 설명</text>
+
+  
+  <text x="22" y="80" font-size="11.5" font-weight="bold" fill="#4285F4">위치 인코딩</text>
+  <text x="148" y="68" font-size="10.5" fill="#8b949e">Sinusoidal / Absolute PE</text>
+  <text x="148" y="90" font-size="11" font-weight="bold" fill="currentColor">→ RoPE (회전 위치 인코딩)</text>
+  <text x="380" y="68" font-size="10.5" fill="currentColor">• 토큰 간 상대 거리를 반영해 긴 문장 확장(YaRN 등) 시 성능 유지</text>
+  <text x="380" y="90" font-size="10.5" fill="currentColor">• 원조는 임베딩 직후 1회 가산했으나, RoPE는 매 층 Attention의 Q·K에 직접 적용</text>
+
+  
+  <text x="22" y="148" font-size="11.5" font-weight="bold" fill="#10A37F">Attention</text>
+  <text x="148" y="136" font-size="10.5" fill="#8b949e">MHA (Multi-Head Attention)</text>
+  <text x="148" y="158" font-size="11" font-weight="bold" fill="currentColor">→ GQA 또는 MLA</text>
+  <text x="380" y="136" font-size="10.5" fill="currentColor">• 서빙 시 최대 병목인 KV Cache 메모리와 대역폭 점유율을 대폭 절감</text>
+  <text x="380" y="158" font-size="10.5" fill="currentColor">• KV 헤드 공유(GQA) 또는 저차원 잠재 벡터 압축(MLA)으로 동시 배치 확대</text>
+
+  
+  <text x="22" y="216" font-size="11.5" font-weight="bold" fill="#eab308">정규화 (Norm)</text>
+  <text x="148" y="204" font-size="10.5" fill="#8b949e">Post-LN (LayerNorm)</text>
+  <text x="148" y="226" font-size="11" font-weight="bold" fill="currentColor">→ Pre-RMSNorm</text>
+  <text x="380" y="204" font-size="10.5" fill="currentColor">• 깊은 층에서의 기울기 소실·발산 방지 및 평균 계산 생략으로 속도 개선</text>
+  <text x="380" y="226" font-size="10.5" fill="currentColor">• Attention 앞단뿐만 아니라 FFN 앞단에도 배치되어 블록당 총 2회 수행</text>
+
+  
+  <text x="22" y="284" font-size="11.5" font-weight="bold" fill="#38bdf8">활성화 · FFN</text>
+  <text x="148" y="272" font-size="10.5" fill="#8b949e">ReLU + 2-Layer FFN</text>
+  <text x="148" y="294" font-size="11" font-weight="bold" fill="currentColor">→ SwiGLU (Gated Linear Unit)</text>
+  <text x="380" y="272" font-size="10.5" fill="currentColor">• 게이트(Gate) 투영 행렬을 추가해 동일 파라미터 대비 표현력·수렴 품질 향상</text>
+  <text x="380" y="294" font-size="10.5" fill="currentColor">• Dense 모델과 Sparse MoE 내부의 개별 Expert FFN 모두 사실상 SwiGLU 사용</text>
+
+  
+  <text x="22" y="353" font-size="11.5" font-weight="bold" fill="#a855f7">확장 구조</text>
+  <text x="148" y="341" font-size="10.5" fill="#8b949e">Dense (전체 파라미터 활성)</text>
+  <text x="148" y="363" font-size="11" font-weight="bold" fill="currentColor">→ Sparse MoE (선택적)</text>
+  <text x="380" y="341" font-size="10.5" fill="currentColor">• 총 지식 용량은 키우되 토큰당 연산량(FLOPs)을 소형 모델 수준으로 고정</text>
+  <text x="380" y="363" font-size="10.5" fill="currentColor">• 모든 층에 강제되지 않으며, 안정성을 위해 앞쪽 일부 층은 Dense로 두기도 함</text>
+</svg></figure>
+<p><em>원조 트랜스포머(2017)에서 현대 오픈소스 LLM 표준까지의 5대 핵심 부품 교체 요약.</em></p>
+<p>위 5대 부품 교체가 현재 실무 오픈소스 LLM의 굳건한 표준이지만, 2026년 하반기 이후 공개되는 차세대 모델(예: Qwen4 등)에서는 여기서 한 발 더 나아가 <strong>어텐션의 하이브리드화</strong>(대부분의 층을 고정 메모리 선형 어텐션인 Gated DeltaNet으로 채우고 일부 층만 Sparse GQA로 배치)와 <strong>다중 잔차 연결</strong>(단일 잔차 경로를 4갈래 스트림으로 확장해 게이트로 혼합) 같은 변형도 도입되고 있다.</p>
+<p>이제 이어지는 <strong>3~5장</strong>에서 각 부품이 구체적으로 어떤 수식과 트레이드오프를 거쳐 진화했는지 하나씩 뜯어보고, 마지막 <strong>9장</strong>에서 실제 모델의 <code>config.json</code> 설계도를 열어보며 실무 판독법을 정리해 보자.</p>
+<hr />
+<h2>3. 위치 인코딩과 어텐션: 장문 컨텍스트와 KV Cache 설계</h2>
+<p>2장의 부품 교체 표에서 보았듯, Decoder Block의 전반부인 <strong>Attention 구역</strong>은 <strong>위치 인코딩(RoPE)</strong>과 <strong>어텐션 헤드 구조(GQA·MLA)</strong> 두 축으로 진화했다. 위치 인코딩은 &quot;얼마나 긴 문서를 안 깨지고 읽을 수 있는가&quot;를, 어텐션 구조는 &quot;그 긴 문서를 서빙할 때 VRAM을 얼마나 덜 쓰는가&quot;를 결정한다.</p>
+<h3>3-1. 위치 인코딩의 진화: Sinusoidal에서 RoPE와 YaRN까지</h3>
+<p>원조 트랜스포머는 임베딩 직후 사인·코사인(Sinusoidal) 절대 위치 벡터를 한 번 더해주는 방식이었다. 이 방식은 학습할 때 본 최대 길이(예: 512~2,048 토큰)를 넘어서는 순간 위치 신호가 낯선 분포로 튀면서 성능이 급격히 무너진다.</p>
+<p>현대 오픈소스 LLM의 표준인 <strong>RoPE(Rotary Position Embedding)</strong><sup id="endnote-ref-3"><a href="#endnote-3" aria-label="미주 3">[3]</a></sup>는 임베딩에 숫자를 더하는 대신, <strong>매 층의 Attention 계산 직전에 <span class="math-inline">$Q, K$</span> 벡터 자체를 토큰 위치에 비례하는 각도로 회전</strong>시킨다. 벡터의 차원을 2개씩 쌍으로 묶어 복소평면(또는 2차원 회전 행렬) 위에서 위치 <span class="math-inline">$m$</span>의 Query를 <span class="math-inline">$m\theta$</span>, 위치 <span class="math-inline">$n$</span>의 Key를 <span class="math-inline">$n\theta$</span>만큼 회전시킨 뒤 내적을 취하면 다음과 같이 절대 위치가 소거된다.</p>
+<div class="math-block">$$\langle R_m q, R_n k \rangle = \text{Re}\left((q e^{im\theta})(k e^{in\theta})^*\right) = \text{Re}\left(q k^* e^{i(m-n)\theta}\right)$$</div>
+<p><em>(실수 행렬 기준으로는 <span class="math-inline">$R_m^\top R_n = R_{n-m}$</span>이 성립한다.)</em> 이처럼 Attention Score가 절대 위치가 아닌 <strong>상대 거리(<span class="math-inline">$m - n$</span>)</strong>에만 의존하게 되므로 문맥이 길어져도 구조적으로 훨씬 잘 버틴다. 이때 각 차원 쌍 <span class="math-inline">$i$</span>의 회전 주파수는 <span class="math-inline">$\theta_i = \text{base}^{-2i/d}$</span>로 정의되며, 여기서 밑(<span class="math-inline">$\text{base}$</span>)이 바로 <code>config.json</code>의 **<code>rope_theta</code>**다. 앞쪽 차원(<span class="math-inline">$i$</span>가 작음)은 빠르게 회전해 인접한 단어의 어순을, 뒤쪽 차원(<span class="math-inline">$i$</span>가 큼)은 느리게 회전해 문서 전체의 먼 거리를 구분한다.</p>
+<p>이미 학습이 끝난 모델의 기본 컨텍스트 길이(예: 4K·32K)를 사후에 수배(예: 128K)로 늘려야 할 때 등장하는 기법이 <strong>YaRN(Yet another RoPE extensioN)</strong><sup id="endnote-ref-4"><a href="#endnote-4" aria-label="미주 4">[4]</a></sup>이다. 모든 차원의 회전 속도를 일괄적으로 늦추는 단순 선형 보간(Position Interpolation)은 인접 토큰의 미세한 순서 구분(고주파 차원)까지 뭉개뜨리는 한계가 있다. YaRN은 차원별 파장(주파수)에 따라 구간을 나누어(<strong>NTK-by-parts</strong>), <strong>빠르게 도는 고주파 차원은 원래 속도를 유지하고 느리게 도는 저주파 차원만 선택적으로 보간</strong>해 단거리 정밀도와 장거리 확장을 동시에 지킨다. 여기에 길이가 늘어나며 평평해지는 Attention 분포의 엔트로피를 보정하는 <strong>Softmax 온도 스케일링(<span class="math-inline">$\sqrt{1/t}$</span>)</strong>을 결합해 최소한의 추가 학습(또는 Zero-shot 설정 변경)만으로 컨텍스트 창을 확장한다.</p>
+<ul>
+<li><strong>실무 확인 포인트 (<code>rope_theta</code>):</strong> 초기 Llama 2는 <code>rope_theta</code>로 <code>10,000</code>을 썼지만, 128K급 장문을 기본 지원하는 Llama 3·Qwen 2.5 이후 모델들은 이를 <code>500,000</code>~<code>1,000,000</code> 이상으로 크게 올려 장거리 토큰 간 구분력을 애초부터 확보했다.</li>
+<li><strong>컨텍스트 확장(<code>rope_scaling</code>) 시 주의점:</strong> <code>config.json</code>의 <code>rope_scaling</code>(<code>type: &quot;yarn&quot;</code> 등) 설정만 바꾸어 추론 길이를 2~4배 늘리는 것도 가능하지만, 사내 규정집·코드베이스처럼 32K~128K 구간에서 정밀한 검색과 추론이 필요하다면 <strong>설정 변경 후 반드시 목표 길이의 장문 데이터로 소량 CPT/SFT를 거쳐야</strong> 끝단 토큰 손실(Lost in the Middle)을 막을 수 있다.</li>
+</ul>
+<h3>3-2. KV Cache는 왜 서빙 VRAM을 잡아먹는가</h3>
+<p>Decoder-only 모델이 다음 토큰 1개를 생성할 때마다 과거 모든 토큰의 <span class="math-inline">$K, V$</span> 벡터를 다시 계산하면 속도가 급락한다. 이를 피하기 위해 계산해 둔 <span class="math-inline">$K, V$</span>를 VRAM에 계속 쌓아두는 것이 <strong>KV Cache</strong>다. 세션 1개가 차지하는 KV Cache 크기는 다음 식으로 바로 역산할 수 있다.</p>
+<div class="math-block">$$\text{KV Cache (Bytes)} = 2 \times L \times n_{\text{kv}} \times d_{\text{head}} \times S \times \text{bytes}$$</div>
+<p><em>(여기서 <span class="math-inline">$2$</span>는 Key·Value 쌍, <span class="math-inline">$L$</span>은 레이어 수, <span class="math-inline">$n_{\text{kv}}$</span>는 KV 헤드 수, <span class="math-inline">$d_{\text{head}}$</span>는 헤드당 차원, <span class="math-inline">$S$</span>는 시퀀스 길이, <span class="math-inline">$\text{bytes}$</span>는 정밀도당 바이트 수다.)</em></p>
+<p>예를 들어 흔한 8B급 모델(<span class="math-inline">$L=32$</span>, <span class="math-inline">$d_{\text{head}}=128$</span>, BF16=2바이트)에 사내 규정집 <strong>32K 토큰</strong>을 입력했다고 가정해 보자.</p>
+<ul>
+<li><strong>원조 MHA (<span class="math-inline">$n_{\text{kv}}=32$</span>):</strong> 세션 1개당 약 <strong>16.0 GB</strong>의 VRAM이 필요하다. 80GB GPU라도 모델 가중치(16GB)를 올리고 나면 동시 접속 4명만으로 OOM이 터진다.</li>
+<li><strong>GQA (<span class="math-inline">$n_{\text{kv}}=8$</span>, 4:1 공유):</strong> 세션 1개당 약 <strong>4.0 GB</strong>로 1/4 토막이 난다. 같은 GPU에서 동시 처리 가능한 세션 수가 4배 가까이 늘어난다.</li>
+<li><strong>MLA (저차원 잠재 벡터 압축):</strong> <span class="math-inline">$K, V$</span>를 통째로 저장하지 않고 압축된 잠재 벡터(<span class="math-inline">$c_{KV}$</span>) 하나만 캐싱하므로, 같은 조건에서 <strong>1 GB 미만</strong>까지 줄어든다.</li>
+</ul>
+<p>결국 현대 어텐션의 진화는 <strong>&quot;모델의 표현력(품질)을 최대한 지키면서 <span class="math-inline">$n_{\text{kv}} \times d_{\text{head}}$</span> 항을 어디까지 줄일 수 있는가&quot;</strong>의 역사다.</p>
+<h3>3-3. MHA → MQA → GQA → MLA 구조 비교</h3>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 264" width="860" height="264">
+  <rect x="8" y="8" width="844" height="248" rx="8" fill="#64748b" fill-opacity="0.04" stroke="#64748b" stroke-opacity="0.25" />
+  <line x1="219" y1="16" x2="219" y2="248" stroke="#64748b" stroke-opacity="0.25" stroke-dasharray="3,3" />
+  <line x1="430" y1="16" x2="430" y2="248" stroke="#64748b" stroke-opacity="0.25" stroke-dasharray="3,3" />
+  <line x1="641" y1="16" x2="641" y2="248" stroke="#64748b" stroke-opacity="0.25" stroke-dasharray="3,3" />
+
+  
+  <text x="113" y="34" font-size="13" font-weight="bold" text-anchor="middle" fill="#8b949e">1. MHA (원조)</text>
+  <text x="113" y="52" font-size="10" text-anchor="middle" fill="#8b949e">Q:KV = 1:1 독립</text>
+  <rect x="31" y="72" width="34" height="24" rx="4" fill="#4285F4" fill-opacity="0.2" stroke="#4285F4" /><text x="48" y="88" font-size="10" text-anchor="middle" fill="currentColor">Q1</text>
+  <rect x="73" y="72" width="34" height="24" rx="4" fill="#4285F4" fill-opacity="0.2" stroke="#4285F4" /><text x="90" y="88" font-size="10" text-anchor="middle" fill="currentColor">Q2</text>
+  <rect x="115" y="72" width="34" height="24" rx="4" fill="#4285F4" fill-opacity="0.2" stroke="#4285F4" /><text x="132" y="88" font-size="10" text-anchor="middle" fill="currentColor">Q3</text>
+  <rect x="157" y="72" width="34" height="24" rx="4" fill="#4285F4" fill-opacity="0.2" stroke="#4285F4" /><text x="174" y="88" font-size="10" text-anchor="middle" fill="currentColor">Q4</text>
+  <line x1="48" y1="96" x2="48" y2="134" stroke="#94a3b8" stroke-width="1.2" />
+  <line x1="90" y1="96" x2="90" y2="134" stroke="#94a3b8" stroke-width="1.2" />
+  <line x1="132" y1="96" x2="132" y2="134" stroke="#94a3b8" stroke-width="1.2" />
+  <line x1="174" y1="96" x2="174" y2="134" stroke="#94a3b8" stroke-width="1.2" />
+  <rect x="31" y="136" width="34" height="28" rx="4" fill="#ef4444" fill-opacity="0.16" stroke="#ef4444" /><text x="48" y="154" font-size="9.5" text-anchor="middle" fill="currentColor">KV1</text>
+  <rect x="73" y="136" width="34" height="28" rx="4" fill="#ef4444" fill-opacity="0.16" stroke="#ef4444" /><text x="90" y="154" font-size="9.5" text-anchor="middle" fill="currentColor">KV2</text>
+  <rect x="115" y="136" width="34" height="28" rx="4" fill="#ef4444" fill-opacity="0.16" stroke="#ef4444" /><text x="132" y="154" font-size="9.5" text-anchor="middle" fill="currentColor">KV3</text>
+  <rect x="157" y="136" width="34" height="28" rx="4" fill="#ef4444" fill-opacity="0.16" stroke="#ef4444" /><text x="174" y="154" font-size="9.5" text-anchor="middle" fill="currentColor">KV4</text>
+  <text x="113" y="196" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#ef4444">KV Cache: 100% (최대)</text>
+  <text x="113" y="216" font-size="10" text-anchor="middle" fill="#8b949e">표현력 최상, 서빙 메모리 병목</text>
+  <text x="113" y="234" font-size="9.5" text-anchor="middle" fill="#8b949e">GPT-2 · 초기 Llama 1</text>
+
+  
+  <text x="324" y="34" font-size="13" font-weight="bold" text-anchor="middle" fill="#f59e0b">2. MQA</text>
+  <text x="324" y="52" font-size="10" text-anchor="middle" fill="#8b949e">모든 Q가 KV 1개 공유</text>
+  <rect x="242" y="72" width="34" height="24" rx="4" fill="#4285F4" fill-opacity="0.2" stroke="#4285F4" /><text x="259" y="88" font-size="10" text-anchor="middle" fill="currentColor">Q1</text>
+  <rect x="284" y="72" width="34" height="24" rx="4" fill="#4285F4" fill-opacity="0.2" stroke="#4285F4" /><text x="301" y="88" font-size="10" text-anchor="middle" fill="currentColor">Q2</text>
+  <rect x="326" y="72" width="34" height="24" rx="4" fill="#4285F4" fill-opacity="0.2" stroke="#4285F4" /><text x="343" y="88" font-size="10" text-anchor="middle" fill="currentColor">Q3</text>
+  <rect x="368" y="72" width="34" height="24" rx="4" fill="#4285F4" fill-opacity="0.2" stroke="#4285F4" /><text x="385" y="88" font-size="10" text-anchor="middle" fill="currentColor">Q4</text>
+  <line x1="259" y1="96" x2="324" y2="134" stroke="#94a3b8" stroke-width="1.2" />
+  <line x1="301" y1="96" x2="324" y2="134" stroke="#94a3b8" stroke-width="1.2" />
+  <line x1="343" y1="96" x2="324" y2="134" stroke="#94a3b8" stroke-width="1.2" />
+  <line x1="385" y1="96" x2="324" y2="134" stroke="#94a3b8" stroke-width="1.2" />
+  <rect x="298" y="136" width="52" height="28" rx="4" fill="#f59e0b" fill-opacity="0.18" stroke="#f59e0b" /><text x="324" y="154" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">KV (1)</text>
+  <text x="324" y="196" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#f59e0b">KV Cache: 1/N 수준</text>
+  <text x="324" y="216" font-size="10" text-anchor="middle" fill="#8b949e">극단적 절감, 품질·안정성 저하</text>
+  <text x="324" y="234" font-size="9.5" text-anchor="middle" fill="#8b949e">PaLM · Falcon</text>
+
+  
+  <text x="535" y="34" font-size="13" font-weight="bold" text-anchor="middle" fill="#10A37F">3. GQA (현행 표준)</text>
+  <text x="535" y="52" font-size="10" text-anchor="middle" fill="#8b949e">Q 그룹당 KV 1개 공유</text>
+  <rect x="453" y="72" width="34" height="24" rx="4" fill="#4285F4" fill-opacity="0.2" stroke="#4285F4" /><text x="470" y="88" font-size="10" text-anchor="middle" fill="currentColor">Q1</text>
+  <rect x="495" y="72" width="34" height="24" rx="4" fill="#4285F4" fill-opacity="0.2" stroke="#4285F4" /><text x="512" y="88" font-size="10" text-anchor="middle" fill="currentColor">Q2</text>
+  <rect x="537" y="72" width="34" height="24" rx="4" fill="#4285F4" fill-opacity="0.2" stroke="#4285F4" /><text x="554" y="88" font-size="10" text-anchor="middle" fill="currentColor">Q3</text>
+  <rect x="579" y="72" width="34" height="24" rx="4" fill="#4285F4" fill-opacity="0.2" stroke="#4285F4" /><text x="596" y="88" font-size="10" text-anchor="middle" fill="currentColor">Q4</text>
+  <line x1="470" y1="96" x2="491" y2="134" stroke="#94a3b8" stroke-width="1.2" />
+  <line x1="512" y1="96" x2="491" y2="134" stroke="#94a3b8" stroke-width="1.2" />
+  <line x1="554" y1="96" x2="575" y2="134" stroke="#94a3b8" stroke-width="1.2" />
+  <line x1="596" y1="96" x2="575" y2="134" stroke="#94a3b8" stroke-width="1.2" />
+  <rect x="466" y="136" width="50" height="28" rx="4" fill="#10A37F" fill-opacity="0.18" stroke="#10A37F" /><text x="491" y="154" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">KV-A</text>
+  <rect x="550" y="136" width="50" height="28" rx="4" fill="#10A37F" fill-opacity="0.18" stroke="#10A37F" /><text x="575" y="154" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">KV-B</text>
+  <text x="535" y="196" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#10A37F">KV Cache: 1/4 ~ 1/8</text>
+  <text x="535" y="216" font-size="10" text-anchor="middle" fill="#8b949e">품질·메모리 최적 균형점</text>
+  <text x="535" y="234" font-size="9.5" text-anchor="middle" fill="#8b949e">Llama 3 · Qwen 2.5/3 · Mistral</text>
+
+  
+  <text x="746" y="34" font-size="13" font-weight="bold" text-anchor="middle" fill="#a855f7">4. MLA (저차원 압축)</text>
+  <text x="746" y="52" font-size="10" text-anchor="middle" fill="#8b949e">잠재 벡터(c_KV)만 캐싱</text>
+  <rect x="664" y="72" width="34" height="24" rx="4" fill="#4285F4" fill-opacity="0.2" stroke="#4285F4" /><text x="681" y="88" font-size="10" text-anchor="middle" fill="currentColor">Q1</text>
+  <rect x="706" y="72" width="34" height="24" rx="4" fill="#4285F4" fill-opacity="0.2" stroke="#4285F4" /><text x="723" y="88" font-size="10" text-anchor="middle" fill="currentColor">Q2</text>
+  <rect x="748" y="72" width="34" height="24" rx="4" fill="#4285F4" fill-opacity="0.2" stroke="#4285F4" /><text x="765" y="88" font-size="10" text-anchor="middle" fill="currentColor">Q3</text>
+  <rect x="790" y="72" width="34" height="24" rx="4" fill="#4285F4" fill-opacity="0.2" stroke="#4285F4" /><text x="807" y="88" font-size="10" text-anchor="middle" fill="currentColor">Q4</text>
+  <rect x="698" y="108" width="96" height="20" rx="4" fill="#a855f7" fill-opacity="0.12" stroke="#a855f7" stroke-dasharray="2,2" /><text x="746" y="122" font-size="9" text-anchor="middle" fill="currentColor">Up-Proj 복원</text>
+  <line x1="746" y1="128" x2="746" y2="142" stroke="#a855f7" stroke-width="1.4" />
+  <rect x="716" y="142" width="60" height="24" rx="4" fill="#a855f7" fill-opacity="0.24" stroke="#a855f7" /><text x="746" y="158" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">c_KV</text>
+  <text x="746" y="196" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#a855f7">KV Cache: 1/10 이하</text>
+  <text x="746" y="216" font-size="10" text-anchor="middle" fill="#8b949e">GQA보다 작고 MHA급 표현력</text>
+  <text x="746" y="234" font-size="9.5" text-anchor="middle" fill="#8b949e">DeepSeek-V2 · V3 · R1</text>
+</svg></figure>
+<p><em>어텐션 계열별 Query와 Key·Value 공유/압축 구조 비교 — KV Cache 점유율을 줄이면서도 표현력을 지키는 방향으로 진화했다.</em></p>
+<ol>
+<li><strong>MHA (Multi-Head Attention):</strong> 모든 Query 헤드마다 독립적인 Key·Value 헤드를 둔다. 표현력은 좋지만 컨텍스트가 길어질수록 KV Cache가 선형으로 폭발한다. 현재 신규 LLM에서는 사실상 퇴역했다.</li>
+<li><strong>MQA (Multi-Query Attention):</strong> 모든 Query 헤드가 단 1개의 Key·Value 헤드를 공유한다. 메모리는 극적으로 줄어들지만 학습 불안정과 복잡한 추론 품질 저하가 발생해 단독 채택이 줄었다.</li>
+<li><strong>GQA (Grouped-Query Attention)<sup id="endnote-ref-5"><a href="#endnote-5" aria-label="미주 5">[5]</a></sup>:</strong> MHA와 MQA의 절충안으로, Query 헤드를 여러 그룹으로 묶어 그룹당 1개의 KV 헤드를 공유한다(예: <code>num_attention_heads=32</code>, <code>num_key_value_heads=8</code>). 현재 Llama 3·Qwen·Mistral 등 대다수 오픈소스 모델의 표준이며, 거의 모든 서빙 엔진(vLLM, SGLang, TensorRT-LLM)에서 가장 안정적으로 가속된다.</li>
+<li><strong>MLA (Multi-head Latent Attention)<sup id="endnote-ref-6"><a href="#endnote-6" aria-label="미주 6">[6]</a></sup>:</strong> DeepSeek-V2/V3에서 도입된 구조로, Key와 Value를 저차원 잠재 벡터(<span class="math-inline">$c_{KV}$</span>)로 압축해 캐싱하고 어텐션 계산 시 가중치 행렬 흡수(Matrix Absorption)를 통해 복원한다. GQA보다도 KV Cache를 더 줄이면서 MHA급 표현력을 유지하지만, RoPE를 압축 벡터와 분리(Decoupled RoPE)해야 하는 등 구현이 복잡해 서빙 엔진의 전용 커널 지원 여부를 먼저 확인해야 한다.</li>
+</ol>
+<h3>3-4. 표준을 넘어: 하이브리드 어텐션 (선형 어텐션 + Sparse GQA)</h3>
+<p>GQA나 MLA가 KV Cache의 상수 계수(<span class="math-inline">$n_{\text{kv}} \times d_{\text{head}}$</span>)를 아무리 줄여도, 표준 Softmax 어텐션은 시퀀스 길이 <span class="math-inline">$S$</span>가 길어질수록 연산량이 <span class="math-inline">$O(S^2)$</span>으로 늘고 KV Cache도 <span class="math-inline">$O(S)$</span>로 끝없이 커진다. 128K~1M급 초장문 컨텍스트와 에이전트 멀티턴 환경에서는 이 구조 자체가 병목이 된다.</p>
+<p>이를 돌파하기 위해 2026년 이후 공개되는 차세대 모델(예: Qwen4 계열 등)에서는 <strong>하이브리드 어텐션(Hybrid Attention)</strong> 전략이 빠르게 확산하고 있다.</p>
+<ul>
+<li><strong>대부분의 층 → 선형 어텐션(Linear Attention / Gated DeltaNet 등):</strong> 과거 토큰을 전부 캐싱하는 대신, 고정된 크기의 순환 상태(Recurrent State) 행렬에 문맥을 계속 덮어쓰며 압축한다. 문서가 10만 토큰이든 100만 토큰이든 메모리 사용량이 <strong>상수(<span class="math-inline">$O(1)$</span>)</strong>로 고정된다.</li>
+<li><strong>일부 층 → 표준/Sparse GQA:</strong> 선형 어텐션만 쓰면 긴 문서 속 특정 숫자·고유명사를 정확히 찾아내는 정밀 회상(Needle-in-a-Haystack) 성능이 떨어질 수 있다. 따라서 전체 층 중 일정 비율(예: 4층마다 1층)에만 GQA를 배치해 정밀 검색 능력을 보완한다.</li>
+</ul>
+<aside class="callout-card callout-warning" data-callout="warning"><div class="callout-header"><span class="callout-icon" aria-hidden="true">▲</span><strong class="callout-title">실무 모델러의 하이브리드 어텐션 도입 체크</strong></div><div class="callout-body"><p>하이브리드 어텐션 모델은 초장문 서빙 비용을 획기적으로 낮춰주지만, <strong>서빙 엔진(vLLM·SGLang)과 NPU 컴파일러의 커널 지원 성숙도</strong>가 GQA 대비 늦게 따라오는 경우가 많다. 사내 도입 전 반드시 보유 GPU/엔진에서 Prefix Caching과 연속 배칭(Continuous Batching)이 정상 동작하는지 1회 벤치마크로 검증해야 한다.</p>
+</div></aside>
+<p>이 3:1 하이브리드 비율이 실제 사내 서비스(1M 토큰 풀) 환경에서 KV Cache 메모리를 동일 스펙 Dense GQA 대비 1/4(80GB → 20GB), 일반 32B급 Dense GQA 모델 대비 약 1/8 수준(160GB → 20GB, FP8 KV 시 10GB)으로 줄이는 구체적인 계산은 <a href="#9-2-2%EB%8B%A8%EA%B3%84-%EB%AA%A8%EB%8D%B8%EB%AA%85%EA%B3%BC-%EB%8B%A4%EB%A5%B8-%EC%8B%A4%EC%A0%9C-vram-%EC%97%AD%EC%82%B0%ED%95%98%EA%B8%B0">9-2절</a>에서 직접 검증한다.</p>
+<hr />
+<h2>4. 정규화와 FFN: 학습 안정성과 파라미터 효율 설계</h2>
+<p>Attention 구역을 통과한 토큰 벡터는 <strong>정규화(Norm)</strong>와 <strong>FFN(Feed-Forward Network)</strong>을 거치며 사전학습된 지식을 꺼내 가공한다. 이 두 부품은 겉으로 드러나는 화려함은 덜하지만, 수십~수백 개 층을 쌓아 추가 학습(CPT·SFT)을 돌릴 때 <strong>Loss가 발산하지 않고 안정적으로 수렴하는지</strong>를 좌우한다.</p>
+<h3>4-1. Post-LN에서 Pre-RMSNorm으로</h3>
+<p>원조 트랜스포머의 <strong>Post-LN</strong>은 잔차 연결(<span class="math-inline">$x + f(x)$</span>)을 더한 <em>뒤</em>에 LayerNorm을 적용했다. 층이 6개뿐이던 시절에는 괜찮았지만, 32~80개 층으로 깊어지면 역전파 시 기울기가 불안정해져 정교한 Learning Rate Warmup 없이는 학습이 즉시 발산한다.</p>
+<div class="math-block">$$\text{Post-LN: } \text{Norm}(x + f(x)) \quad\longrightarrow\quad \text{Pre-Norm: } x + f(\text{Norm}(x))$$</div>
+<p>현대 LLM은 이를 두 가지로 동시에 해결했다.</p>
+<ul>
+<li><strong>Pre-Norm 배치:</strong> 잔차 경로(<span class="math-inline">$x$</span>)는 건드리지 않고 깨끗한 고속도로로 남겨둔 채, 서브레이어(Attention·FFN)에 들어가기 <em>직전</em>에만 정규화를 수행한다. 비전 분야의 ResNet이 Skip Connection으로 깊은 층의 기울기 경로를 뚫었던 것과 같은 원리로, 깊은 모델에서도 추가 학습 안정성이 크게 높아진다.</li>
+<li><strong>RMSNorm 채택:</strong> 기존 LayerNorm에서 평균(Mean)을 빼는 연산을 생략하고 제곱평균제곱근(RMS)으로 스케일만 맞춘다. 품질 손실은 거의 없으면서 정규화 연산 오버헤드를 10~40% 가까이 줄여준다.</li>
+<li><strong>최신 변형(다중 잔차 연결 · QK-Norm):</strong> 최근 초대형 모델에서는 어텐션 로짓 폭발을 막기 위해 <span class="math-inline">$Q, K$</span> 벡터에 별도 정규화를 거는 <strong>QK-Norm</strong>이나, 단일 잔차 경로를 여러 갈래 스트림으로 확장해 게이트로 혼합하는 다중 잔차 연결도 함께 도입되는 추세다.</li>
+</ul>
+<h3>4-2. ReLU FFN에서 SwiGLU로 (<code>intermediate_size</code>가 2.67배인 이유)</h3>
+<p>원조 트랜스포머의 FFN은 선형 변환 2개 사이에 ReLU를 끼워 넣은 <code>d_model → 4 * d_model → d_model</code> 구조였다. 반면 현대 표준인 <strong>SwiGLU(Swish-Gated Linear Unit)</strong>는 <code>gate_proj</code>와 <code>up_proj</code> 두 경로로 입력을 투영한 뒤, 한쪽에 SiLU(<code>hidden_act: &quot;silu&quot;</code>)를 거쳐 원소별 곱셈(Gating)으로 정보를 선별한다.</p>
+<div class="math-block">$$\text{SwiGLU}(x) = W_{\text{down}}\big(\text{SiLU}(W_{\text{gate}} x) \odot W_{\text{up}} x\big)$$</div>
+<ul>
+<li><strong>차원 비율(<span class="math-inline">$\frac{8}{3} d_{\text{model}}$</span>):</strong> 투영 행렬이 2개에서 3개(<code>gate</code>, <code>up</code>, <code>down</code>)로 늘어나기 때문에, 기존 4배 FFN과 전체 파라미터 수를 맞추려면 중간 차원(<code>intermediate_size</code>)을 <span class="math-inline">$4 \times \frac{2}{3} = \frac{8}{3} d_{\text{model}}$</span>(약 2.67배)로 줄여야 한다.</li>
+<li><strong>하드웨어 정렬(64/128의 배수):</strong> <code>config.json</code>을 열어보면 <code>intermediate_size</code>가 딱 2.67배가 아니라 <code>14336</code>, <code>11008</code>처럼 떨어지는데, GPU Tensor Core의 행렬 곱셈 효율을 극대화하기 위해 64·128·256의 배수로 올림 정렬하기 때문이다. 실무에서 FFN을 커스터마이징하거나 프루닝(Pruning)할 때도 이 정렬 배수를 깨지 않는 것이 중요하다.</li>
+<li><strong>파인튜닝 타깃과의 연결:</strong> FFN은 모델 파라미터의 상당 비중을 차지하며 도메인 지식을 저장·가공하는 핵심 구역이다. 이어지는 <strong>6장</strong>에서 LoRA 타깃을 어텐션(<code>q, k, v, o</code>)에만 두지 않고 FFN(<code>gate, up, down</code>)까지 함께 잡는 이유도 바로 이 때문이다.</li>
+</ul>
+<hr />
+<h2>5. 확장 구조: Dense vs. Sparse MoE (Mixture of Experts)</h2>
+<p>모델의 체급을 결정할 때 모델러가 마주하는 가장 큰 갈림길은 <strong>Dense 모델</strong>과 <strong>Sparse MoE 모델</strong>의 선택이다. 둘의 차이는 &quot;토큰 하나를 만들 때 4장에서 본 FFN 블록 전체를 쓰느냐, 여러 개로 쪼개 둔 전문가(Expert) FFN 중 일부만 골라 쓰느냐&quot;에 있다.</p>
+<h3>5-1. 라우팅 원리와 Fine-grained + Shared Expert 구조</h3>
+<p>Sparse MoE는 트랜스포머 블록의 단일 FFN을 <span class="math-inline">$N$</span>개의 독립된 Expert FFN(<span class="math-inline">$E_1, \dots, E_N$</span>)으로 대체하고, 앞단에 가벼운 선형 분류기인 <strong>라우터(Router)</strong>를 둔다. 핵심은 입력 토큰 벡터 <span class="math-inline">$x$</span>가 들어올 때마다 라우터가 모든 Expert의 적합도 점수를 매긴 뒤 <strong>상위 <span class="math-inline">$k$</span>개(Top-<span class="math-inline">$k$</span>)만 동적으로 골라</strong> 가중합하고 나머지는 연산을 건너뛴다는 점이다.</p>
+<div class="math-block">$$\text{MoE}(x) = E_{\text{shared}}(x) + \sum_{i \in \text{Top-}k(x W_r)} g_i(x)\, E_i(x)$$</div>
+<p>초기 MoE(예: Mixtral 8x7B)는 덩치가 큰 Expert 8개 중 2개를 고르는 거친 구조였으나, 최근 DeepSeek·Qwen 계열 모델은 두 가지 설계를 표준으로 굳혔다.</p>
+<ul>
+<li><strong>세분화된 전문가(Fine-grained Experts):</strong> 큰 Expert 소수 대신 작은 Expert 수십~수백 개(예: 256개 중 8개 활성)를 두어 지식을 훨씬 정교하게 조합한다.</li>
+<li><strong>공유 전문가(Shared Expert):</strong> 라우팅과 무관하게 <em>모든</em> 토큰이 항상 거치는 상시 활성 FFN(<span class="math-inline">$E_{\text{shared}}$</span>)을 1~2개 별도로 둔다. 문법·일반 상식 같은 공통 지식을 공유 전문가가 전담하게 해, 나머지 라우팅 Expert들이 도메인 특화 지식에만 집중하도록 중복을 줄이는 장치다.</li>
+</ul>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 220" width="820" height="220">
+  <rect x="8" y="8" width="804" height="204" rx="8" fill="#64748b" fill-opacity="0.04" stroke="#64748b" stroke-opacity="0.25" />
+
+  
+  <rect x="28" y="86" width="110" height="44" rx="6" fill="#4285F4" fill-opacity="0.16" stroke="#4285F4" />
+  <text x="83" y="105" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">입력 토큰 (x)</text>
+  <text x="83" y="121" font-size="9.5" text-anchor="middle" fill="#8b949e">Attention 통과 후</text>
+
+  
+  <path d="M 138 100 L 185 52 L 220 52" fill="none" stroke="#10b981" stroke-width="1.5" />
+  <path d="M 138 114 L 185 144 L 220 144" fill="none" stroke="#f59e0b" stroke-width="1.5" />
+
+  
+  <rect x="220" y="28" width="350" height="46" rx="6" fill="#10b981" fill-opacity="0.14" stroke="#10b981" />
+  <text x="395" y="48" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">Shared Expert (상시 활성 · 100% 통과)</text>
+  <text x="395" y="64" font-size="9.5" text-anchor="middle" fill="#8b949e">공통 문법·일반 상식 전담 (라우팅 Expert 간 지식 중복 방지)</text>
+
+  
+  <rect x="220" y="116" width="126" height="56" rx="6" fill="#f59e0b" fill-opacity="0.16" stroke="#f59e0b" />
+  <text x="283" y="139" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">Router (Gate)</text>
+  <text x="283" y="155" font-size="9.5" text-anchor="middle" fill="#8b949e">Softmax → Top-k 선택</text>
+
+  
+  <line x1="346" y1="130" x2="390" y2="112" stroke="#f59e0b" stroke-width="1.5" />
+  <line x1="346" y1="144" x2="390" y2="144" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,3" />
+  <line x1="346" y1="158" x2="390" y2="176" stroke="#f59e0b" stroke-width="1.5" />
+
+  
+  <rect x="392" y="96" width="178" height="26" rx="4" fill="#f59e0b" fill-opacity="0.2" stroke="#f59e0b" />
+  <text x="481" y="113" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">Expert #12 (활성 · g₁)</text>
+
+  <rect x="392" y="130" width="178" height="26" rx="4" fill="#64748b" fill-opacity="0.08" stroke="#64748b" stroke-opacity="0.35" stroke-dasharray="3,3" />
+  <text x="481" y="147" font-size="9.5" text-anchor="middle" fill="#8b949e">Expert #2 ~ #255 (비활성 · 연산 생략)</text>
+
+  <rect x="392" y="164" width="178" height="26" rx="4" fill="#f59e0b" fill-opacity="0.2" stroke="#f59e0b" />
+  <text x="481" y="181" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">Expert #87 (활성 · g₂)</text>
+
+  
+  <path d="M 570 52 L 625 102 L 656 102" fill="none" stroke="#10b981" stroke-width="1.5" />
+  <path d="M 570 109 L 625 109 L 656 109" fill="none" stroke="#f59e0b" stroke-width="1.5" />
+  <path d="M 570 177 L 625 116 L 656 116" fill="none" stroke="#f59e0b" stroke-width="1.5" />
+
+  
+  <rect x="656" y="84" width="136" height="48" rx="6" fill="#4285F4" fill-opacity="0.16" stroke="#4285F4" />
+  <text x="724" y="104" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">가중합 출력</text>
+  <text x="724" y="120" font-size="9.5" text-anchor="middle" fill="#8b949e">Shared + Σ gᵢ·Eᵢ(x)</text>
+</svg></figure>
+<h3>5-2. 총 파라미터 vs. 활성 파라미터의 트레이드오프</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">비교 항목</th>
+<th style="text-align:left">Dense 모델 (예: 8B · 32B · 70B)</th>
+<th style="text-align:left">Sparse MoE 모델 (예: Mixtral · Qwen-MoE · DeepSeek-V3)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>연산 방식</strong></td>
+<td style="text-align:left">모든 토큰마다 전체 파라미터 활성</td>
+<td style="text-align:left">라우터(Router)가 토큰당 상위 <span class="math-inline">$k$</span>개 + 공유 Expert만 활성</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>추론 속도 (FLOPs)</strong></td>
+<td style="text-align:left">모델 크기에 비례해 느려짐</td>
+<td style="text-align:left">총 파라미터 대비 매우 빠름 (활성 파라미터급 지연시간)</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>VRAM 요구량</strong></td>
+<td style="text-align:left">파라미터 크기에 비례</td>
+<td style="text-align:left"><strong>총 파라미터 전체를 VRAM에 상주</strong>시켜야 함 (여전히 높음)</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>파인튜닝 난이도</strong></td>
+<td style="text-align:left">단순하고 안정적 (소규모 GPU 유리)</td>
+<td style="text-align:left">라우터 쏠림·과적합 관리 필요 (고난도)</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>권장 사내 시나리오</strong></td>
+<td style="text-align:left">단일 GPU/노드 VRAM이 빠듯할 때</td>
+<td style="text-align:left">멀티 GPU 메모리 여유가 있고 낮은 응답 지연(TTFT/TPOT)이 필요할 때</td>
+</tr>
+</tbody>
+</table>
+<h3>5-3. 실무 도입 함정: 서빙 인프라와 도메인 튜닝의 벽</h3>
+<p>MoE는 &quot;큰 모델의 지능을 작은 모델의 속도로 쓴다&quot;는 매력적인 구조지만, 사내 온프레미스 환경에 들여올 때는 <strong>서빙 인프라</strong>와 <strong>도메인 튜닝</strong> 두 축에서 현실적인 벽을 마주하게 된다.</p>
+<ul>
+<li><strong>서빙·인프라 관점 (통신 병목과 배치 포화):</strong> 총 파라미터가 커서 여러 GPU에 Expert를 분산 배치(Expert Parallelism)하면, 토큰이 배정된 GPU로 매 층마다 이동하는 <strong>All-to-All 통신</strong>이 발생해 PCIe 기반 서버에서는 연산 절감 효과를 그대로 잡아먹는다. 또한 저배치(1~4요청)에서는 소수 Expert만 깨어나 압도적으로 빠르지만, 동시 접속(Batch)이 수십~수백 개로 몰리면 각 토큰이 서로 다른 Expert를 호출하면서 결국 <strong>거의 모든 Expert 가중치를 HBM에서 읽어와야 하므로</strong> Dense 모델 대비 연산 우위가 급격히 희석된다.</li>
+<li><strong>튜닝·도메인 적응 관점 (라우터 쏠림과 Expert 증설 한계):</strong> 사내 데이터 몇천 건으로 MoE를 파인튜닝하면 특정 소수 Expert로만 토큰이 몰리는 <strong>라우터 쏠림(Routing Collapse)</strong>과 과적합이 쉽게 일어나므로 보조 손실(Auxiliary Loss)이나 라우터 동결이 필수다. 한편 <em>&quot;사내 규정 질문일 때 특정 Expert만 고르거나, 사내 전용 Expert를 하나 더 붙이면 되지 않을까?&quot;</em>라는 발상도 실무에서는 통하지 않는다. 라우터의 <strong>상위 <span class="math-inline">$k$</span>개(Top-<span class="math-inline">$k$</span>) 선택</strong>은 '법률·인사' 같은 도메인 단위가 아니라 <strong>토큰·문맥 패턴 단위의 미세 분업</strong>이라 수동 지정(Hard Routing) 시 사전학습 표현이 무너지며, 새 Expert 증설 역시 라우터 차원 변경·대규모 CPT·서빙 엔진 커널 호환성까지 떠안아야 하기 때문이다.</li>
+</ul>
+<p>그렇다면 MoE 내부의 라우터와 전문가를 직접 뜯어고치지 않고, 제한된 사내 GPU로 도메인 지식을 가장 안정적으로 주입하는 방법은 무엇일까? 이어지는 <strong>6장</strong>에서 <strong>Full FT와 LoRA/QLoRA의 병렬 우회 설계</strong>를 통해 그 해답을 살펴본다.</p>
+<hr />
+<h2>6. 파인튜닝 구조 설계: Full FT vs. 부분 동결 · LoRA / QLoRA</h2>
+<p>사내 GPU 인프라 제약과 모델 구조(Dense vs. Sparse MoE)에 따라 학습 가능한 파라미터 범위와 어댑터 배치 방식이 달라진다.</p>
+<ul>
+<li><strong>LoRA · 부분 동결의 인프라적 이유:</strong> 특정 모듈을 동결하고 저랭크 어댑터(<span class="math-inline">$W_0 x + B A x$</span>)만 병렬로 학습하는 것은 과적합 방지 목적도 있지만, 절반 이상은 <strong>GPU 인프라 제약</strong> 때문이다. AdamW 기준 학습 파라미터 1개당 FP32 마스터 웨이트·Gradient·모멘트까지 약 12~16바이트의 VRAM이 추가로 붙으므로 원본을 동결하면 메모리가 1/4 이하로 줄고, PCIe 멀티 GPU 서버에서도 All-Reduce 통신 병목을 피할 수 있다.</li>
+<li><strong>Full Fine-Tuning:</strong> 사내 도메인 CPT나 대규모 지시 학습처럼 내부 표현 자체를 크게 바꿔야 하고, 충분한 멀티 노드 GPU·고속 인터커넥트가 확보되었을 때 선택한다.</li>
+</ul>
+<h3>6-1. Dense 모델에서의 LoRA 병렬 우회 배치</h3>
+<p>Dense 모델은 모든 토큰이 동일한 Attention(<code>q, k, v, o</code>)과 단일 FFN(<code>gate, up, down</code>)을 거친다. 실무에서는 두 블록 모두에 병렬 LoRA 경로를 붙여야 도메인 지식과 추론 패턴이 충분히 반영된다.</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 186" width="820" height="186">
+  <rect x="8" y="8" width="804" height="170" rx="8" fill="#64748b" fill-opacity="0.04" stroke="#64748b" stroke-opacity="0.25" />
+
+  <text x="24" y="28" font-size="11" font-weight="bold" fill="currentColor">Dense 블록 내 LoRA 병렬 우회(Bypass) 배치 — 단일 경로 · 일괄 타깃 지정 가능</text>
+  <line x1="566" y1="23" x2="590" y2="23" stroke="#10b981" stroke-width="2" />
+  <text x="596" y="27" font-size="9.5" fill="#10b981">병렬 LoRA 우회 (W₀x + B·Ax)</text>
+
+  
+  <rect x="24" y="68" width="96" height="44" rx="6" fill="#64748b" fill-opacity="0.12" stroke="#64748b" stroke-opacity="0.4" />
+  <text x="72" y="87" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">입력 (x)</text>
+  <text x="72" y="102" font-size="8.8" text-anchor="middle" fill="#8b949e">모든 토큰 동일</text>
+
+  <line x1="120" y1="90" x2="156" y2="90" stroke="#94a3b8" stroke-width="1.5" />
+
+  
+  <rect x="156" y="64" width="210" height="48" rx="6" fill="#4285F4" fill-opacity="0.14" stroke="#4285F4" />
+  <text x="261" y="85" font-size="10.5" font-weight="bold" text-anchor="middle" fill="currentColor">Attention (q, k, v, o — W₀ 동결)</text>
+  <text x="261" y="100" font-size="8.8" text-anchor="middle" fill="#8b949e">문맥 관계 투영 계층</text>
+
+  <path d="M 176 112 L 176 138 L 210 138" fill="none" stroke="#10b981" stroke-width="1.6" />
+  <rect x="210" y="126" width="102" height="22" rx="4" fill="#10b981" fill-opacity="0.2" stroke="#10b981" />
+  <text x="261" y="141" font-size="9" font-weight="bold" text-anchor="middle" fill="#10b981">LoRA (B·A)</text>
+  <path d="M 312 138 L 346 138 L 346 112" fill="none" stroke="#10b981" stroke-width="1.6" />
+  <circle cx="346" cy="112" r="7" fill="#10b981" />
+  <text x="346" y="115.5" font-size="10" font-weight="bold" text-anchor="middle" fill="#ffffff">+</text>
+
+  <line x1="366" y1="90" x2="404" y2="90" stroke="#94a3b8" stroke-width="1.5" />
+
+  
+  <rect x="404" y="64" width="230" height="48" rx="6" fill="#4285F4" fill-opacity="0.14" stroke="#4285F4" />
+  <text x="519" y="85" font-size="10.5" font-weight="bold" text-anchor="middle" fill="currentColor">단일 FFN (gate, up, down — W₀ 동결)</text>
+  <text x="519" y="100" font-size="8.8" text-anchor="middle" fill="#8b949e">도메인 지식 · 추론 패턴 저장</text>
+
+  <path d="M 426 112 L 426 138 L 464 138" fill="none" stroke="#10b981" stroke-width="1.6" />
+  <rect x="464" y="126" width="110" height="22" rx="4" fill="#10b981" fill-opacity="0.2" stroke="#10b981" />
+  <text x="519" y="141" font-size="9" font-weight="bold" text-anchor="middle" fill="#10b981">LoRA (B·A)</text>
+  <path d="M 574 138 L 612 138 L 612 112" fill="none" stroke="#10b981" stroke-width="1.6" />
+  <circle cx="612" cy="112" r="7" fill="#10b981" />
+  <text x="612" y="115.5" font-size="10" font-weight="bold" text-anchor="middle" fill="#ffffff">+</text>
+
+  <line x1="634" y1="90" x2="670" y2="90" stroke="#94a3b8" stroke-width="1.5" />
+
+  
+  <rect x="670" y="68" width="124" height="44" rx="6" fill="#4285F4" fill-opacity="0.14" stroke="#4285F4" />
+  <text x="732" y="87" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">블록 출력</text>
+  <text x="732" y="102" font-size="8.8" text-anchor="middle" fill="#8b949e">잔차 합산</text>
+
+  <text x="410" y="166" font-size="9" text-anchor="middle" fill="#10b981">✓ FFN이 1세트뿐이므로 target_modules="all-linear"로 일괄 지정해도 어댑터 수·메모리·커널이 안정적</text>
+</svg></figure>
+<p><em>Dense 블록 내 LoRA 병렬 우회(<span class="math-inline">$W_0 x + B A x$</span>) 구조 — 모든 토큰이 단일 Attention과 단일 FFN을 거치므로 모든 선형 계층에 일괄 어댑터를 붙여도 연산과 메모리가 안정적이다.</em></p>
+<h3>6-2. Sparse MoE 모델에서의 LoRA 병렬 우회 배치</h3>
+<p>Dense 시절의 습관대로 <code>target_modules=&quot;all-linear&quot;</code>를 걸면 수십~수백 개 Expert마다 독립된 <span class="math-inline">$B \cdot A$</span> 우회가 매달려 <strong>Grouped GEMM 커널 효율이 급락</strong>하고, <strong>QLoRA(4-bit NF4)</strong> 결합 시 디양자화·역전파 그래프가 얽히며 학습이 쉽게 좌초한다. 실무에서는 모듈 경로 필터링으로 <strong>라우터와 개별 Expert(<code>experts.*</code>)는 동결</strong>하고 <strong>Attention과 공유 전문가(<code>shared_expert.*</code>)에만 병렬 우회를 여는 것</strong>이 정석이다.</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 286" width="820" height="286">
+  <rect x="8" y="8" width="804" height="270" rx="8" fill="#64748b" fill-opacity="0.04" stroke="#64748b" stroke-opacity="0.25" />
+
+  
+  <text x="24" y="28" font-size="11" font-weight="bold" fill="currentColor">Sparse MoE 내 LoRA 병렬 우회(Bypass) 배치 — W₀x + B·Ax</text>
+  <line x1="510" y1="23" x2="534" y2="23" stroke="#10b981" stroke-width="2" />
+  <text x="540" y="27" font-size="9.5" fill="#10b981">병렬 LoRA 우회 (학습)</text>
+  <rect x="672" y="16" width="12" height="12" rx="2" fill="#ef4444" fill-opacity="0.16" stroke="#ef4444" stroke-dasharray="2,2" />
+  <text x="690" y="26" font-size="9.5" fill="#ef4444">동결 (Freeze)</text>
+
+  
+  <rect x="24" y="104" width="136" height="46" rx="6" fill="#4285F4" fill-opacity="0.14" stroke="#4285F4" />
+  <text x="92" y="124" font-size="10.5" font-weight="bold" text-anchor="middle" fill="currentColor">Attention (W₀)</text>
+  <text x="92" y="139" font-size="8.8" text-anchor="middle" fill="#8b949e">q, k, v, o 동결</text>
+
+  
+  <path d="M 34 150 L 34 176 L 52 176" fill="none" stroke="#10b981" stroke-width="1.6" />
+  <rect x="52" y="163" width="80" height="24" rx="4" fill="#10b981" fill-opacity="0.2" stroke="#10b981" />
+  <text x="92" y="179" font-size="9" font-weight="bold" text-anchor="middle" fill="#10b981">LoRA (B·A)</text>
+  <path d="M 132 176 L 150 176 L 150 150" fill="none" stroke="#10b981" stroke-width="1.6" />
+  <circle cx="150" cy="150" r="7" fill="#10b981" />
+  <text x="150" y="153.5" font-size="10" font-weight="bold" text-anchor="middle" fill="#ffffff">+</text>
+
+  
+  <line x1="160" y1="127" x2="194" y2="127" stroke="#94a3b8" stroke-width="1.5" />
+  <path d="M 194 127 L 218 68 L 246 68" fill="none" stroke="#10b981" stroke-width="1.6" />
+  <path d="M 194 127 L 218 188 L 246 188" fill="none" stroke="#94a3b8" stroke-width="1.4" />
+
+  
+  <rect x="246" y="44" width="396" height="42" rx="6" fill="#4285F4" fill-opacity="0.12" stroke="#4285F4" />
+  <text x="444" y="63" font-size="10.5" font-weight="bold" text-anchor="middle" fill="currentColor">Shared Expert (상시 활성 Base W₀ · 100% 통과)</text>
+  <text x="444" y="78" font-size="8.8" text-anchor="middle" fill="#8b949e">모든 토큰이 거치는 공통 경로 (routing 변동 없음)</text>
+
+  
+  <path d="M 272 86 L 272 110 L 348 110" fill="none" stroke="#10b981" stroke-width="1.6" />
+  <rect x="348" y="98" width="192" height="22" rx="4" fill="#10b981" fill-opacity="0.2" stroke="#10b981" />
+  <text x="444" y="113" font-size="9" font-weight="bold" text-anchor="middle" fill="#10b981">병렬 LoRA 우회 (B·A) — 도메인 적응 핵심</text>
+  <path d="M 540 110 L 616 110 L 616 86" fill="none" stroke="#10b981" stroke-width="1.6" />
+  <circle cx="616" cy="86" r="7" fill="#10b981" />
+  <text x="616" y="89.5" font-size="10" font-weight="bold" text-anchor="middle" fill="#ffffff">+</text>
+
+  
+  <rect x="246" y="136" width="396" height="104" rx="6" fill="#ef4444" fill-opacity="0.05" stroke="#ef4444" stroke-opacity="0.4" stroke-dasharray="4,3" />
+  <text x="632" y="151" font-size="8.8" font-weight="bold" text-anchor="end" fill="#ef4444">Freeze 구간 (병렬 LoRA 미부착)</text>
+
+  
+  <rect x="260" y="160" width="114" height="56" rx="5" fill="#64748b" fill-opacity="0.12" stroke="#64748b" stroke-opacity="0.45" />
+  <text x="317" y="182" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">Router (Gate)</text>
+  <text x="317" y="197" font-size="8.8" text-anchor="middle" fill="#8b949e">가중치 동결</text>
+  <text x="317" y="209" font-size="8.3" text-anchor="middle" fill="#ef4444">(쏠림 방지)</text>
+
+  
+  <line x1="374" y1="174" x2="410" y2="162" stroke="#94a3b8" stroke-width="1.2" />
+  <line x1="374" y1="188" x2="410" y2="188" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,3" />
+  <line x1="374" y1="202" x2="410" y2="214" stroke="#94a3b8" stroke-width="1.2" />
+
+  
+  <rect x="410" y="152" width="218" height="20" rx="4" fill="#64748b" fill-opacity="0.12" stroke="#64748b" stroke-opacity="0.4" />
+  <text x="519" y="165" font-size="9" text-anchor="middle" fill="currentColor">Expert #12 (동결 · Base만 연산)</text>
+
+  <rect x="410" y="178" width="218" height="20" rx="4" fill="#64748b" fill-opacity="0.07" stroke="#64748b" stroke-opacity="0.3" stroke-dasharray="3,3" />
+  <text x="519" y="191" font-size="8.8" text-anchor="middle" fill="#8b949e">Expert #2 ~ #255 (동결 · 비활성 생략)</text>
+
+  <rect x="410" y="204" width="218" height="20" rx="4" fill="#64748b" fill-opacity="0.12" stroke="#64748b" stroke-opacity="0.4" />
+  <text x="519" y="217" font-size="9" text-anchor="middle" fill="currentColor">Expert #87 (동결 · Base만 연산)</text>
+
+  
+  <path d="M 642 68 L 674 124 L 694 124" fill="none" stroke="#10b981" stroke-width="1.6" />
+  <path d="M 642 188 L 674 134 L 694 134" fill="none" stroke="#94a3b8" stroke-width="1.4" />
+
+  
+  <rect x="694" y="102" width="102" height="52" rx="6" fill="#4285F4" fill-opacity="0.14" stroke="#4285F4" />
+  <text x="745" y="124" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">블록 출력</text>
+  <text x="745" y="140" font-size="8.8" text-anchor="middle" fill="#8b949e">잔차 합산</text>
+
+  
+  <text x="410" y="264" font-size="9" text-anchor="middle" fill="#f59e0b">※ Shared Expert가 없는 구형 MoE(Mixtral 등)는 토큰마다 선택 Expert가 바뀌어 경로 편차가 크므로 Attention 병렬 우회만 보수 적용</text>
+</svg></figure>
+<p><em>Sparse MoE 블록 내 권장 LoRA 병렬 우회 배치 — 라우터와 개별 라우팅 Expert(<code>experts.*</code>)는 동결해 Grouped GEMM 병목과 QLoRA 그래프 충돌을 피하고, 상시 통과하는 Attention과 Shared Expert에만 병렬 우회 경로를 연다.</em></p>
+<hr />
+<h2>7. 모델 체급과 구조적 한계: 토크나이저, 깊이(Depth), 그리고 추론의 임계점</h2>
+<p>아키텍처 블록 설계를 마쳤더라도 실제 사내 업무의 품질과 응답 속도를 가르는 결정적 제약 두 가지가 남는다. 입력을 쪼개는 <strong>토크나이저(Tokenizer)</strong>와, 모델의 사고 깊이와 체급을 결정하는 <strong>레이어 깊이(Depth) 및 스케일 임계점</strong>이다.</p>
+<ol>
+<li><strong>한국어 토큰 효율(Fertility)과 토크나이저 변경 한계:</strong>
+<ul>
+<li><strong>모델 선정 단계가 사실상 결정타:</strong> 과거 구세대 모델은 같은 한국어 문장을 쪼갰을 때 영어 대비 토큰 수가 2~3배 이상 튀어 학습 속도·추론 지연시간(TTFT/TPOT)·유효 컨텍스트 길이가 모두 손해를 봤지만, 최신 모델(Qwen3·4, Gemma 3, EXAONE 등)은 <strong>1.x배 수준</strong>까지 격차를 줄였다.</li>
+<li><strong>어휘 일부 추가 vs. 토크나이저 전면 교체:</strong> 사내 고유 용어 몇 개를 기존 어휘표 뒤에 덧붙이는 <strong>어휘 확장(Vocabulary Expansion)</strong>은 기존 토큰 ID 매핑이 유지되므로 임베딩 행렬(<span class="math-inline">$W_{\text{embed}}$</span>)·출력 헤드(<span class="math-inline">$W_{\text{lm\_head}}$</span>) 확장 후 <strong>도메인 CPT</strong>를 돌리면 반영할 수 있다(일반 LoRA만으로는 신규 토큰 표현이 수렴하지 않는다). 반면 토크나이저 자체를 다른 체계로 <strong>전면 교체(Replacement)</strong>하면 기존 토큰 ID와 내부 레이어가 학습한 조합 규칙이 통째로 어긋나므로, 일부 임베딩 이식 기법(FOCUS 등)을 쓰더라도 사내 TF 규모에서는 사실상 <strong>사전학습(Pre-training)을 처음부터 다시 하는 것과 맞먹는 비용</strong>이 든다. 따라서 실무에서는 토크나이저를 갈아끼울 생각을 하기보다 <strong>애초에 사내 한국어 문서 샘플로 Fertility가 검증된 기반 모델을 선정하는 것</strong>이 정석이다.</li>
+</ul>
+</li>
+<li><strong>깊이(Depth) vs. 너비(Width)와 추론 능력의 임계점(창발):</strong>
+<ul>
+<li><strong>속도(Width)와 사고 단계(Depth)의 트레이드오프:</strong> 토큰 생성은 레이어 간 순차 연산이므로 같은 8B라도 <strong>얕고 넓은 모델</strong>이 깊고 좁은 모델보다 체감 응답 속도(Latency)가 빠르고 단순 패턴 매칭에 유리하다. 반면 트랜스포머는 레이어를 한 층씩 통과하며 문맥을 점진적으로 추상화하므로, <strong>레이어 깊이(Depth)</strong>는 곧 단일 포워드 패스 안에서 수행할 수 있는 '사고의 단계 수'로 직결된다.</li>
+<li><strong>창발(Emergent Abilities)과 소형 모델의 한계:</strong> 복잡한 조건 분기, 연쇄 추론(CoT), 정교한 지시 이행 같은 능력은 모델의 파라미터 규모와 레이어 깊이가 <strong>일정 임계점</strong>을 넘어야 비로소 안정적으로 나타난다. 최근 증류(Distillation)와 추론 특화 강화학습(RL) 덕분에 7B~32B급 중형 모델에서도 준수한 추론 성능이 나오지만, 1B~3B처럼 지나치게 작거나 얕은 모델에서는 예외 조건이 두세 개만 겹쳐도 논리가 급격히 무너지는 한계가 여전히 뚜렷하다.</li>
+<li><strong>업무별 체급 선정 기준:</strong> 단순 분류·요약·RAG 포맷팅처럼 응답 속도가 최우선인 업무는 얕고 가벼운 모델(또는 레이어 가지치기 모델)로 비용을 줄일 수 있다. 반대로 <strong>복잡한 사내 규정 해석·에이전트 도구 호출(Tool Calling)·다단계 추론</strong>이 핵심이라면 지연시간을 일부 감수하더라도 추론 임계점을 넘긴 충분한 깊이(Depth)와 체급의 모델을 선정해야 한다.</li>
+</ul>
+</li>
+</ol>
+<p>이렇게 토크나이저와 체급·깊이까지 아키텍처 관점의 기준을 세웠더라도, 마지막에는 결국 <em>&quot;이 모델을 실제로 돌릴 사내 GPU가 무엇인가&quot;</em>라는 물리적 현실과 마주하게 된다. 이어지는 <strong>8장</strong>에서는 GPU 세대별 연산 정밀도와 커널 지원 범위에 따라 모델 설계가 어떻게 제약받는지 살펴본다.</p>
+<hr />
+<h2>8. 하드웨어 아키텍처 제약과 모델 설계 (V100 · A100 · H100 · B200)</h2>
+<p>실무 모델러가 종종 놓치는 현실은 <mark class="hl">&quot;아무리 좋은 최신 아키텍처라도 사내 IDC에 꽂혀 있는 GPU가 지원하지 않으면 무용지물&quot;</mark>이라는 점이다. 클라우드에서 최신 GPU를 마음껏 빌릴 수 없는 국내 엔터프라이즈 온프레미스 환경에서는 여전히 <strong>V100이나 A100 장비</strong>를 그대로 활용해야 하는 경우가 많고, GPU 세대(Compute Capability)에 따라 쓸 수 있는 정밀도(Precision)와 어텐션 커널이 완전히 달라진다.</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 354" width="860" height="354">
+  <rect x="8" y="8" width="844" height="338" fill="#64748b" fill-opacity="0.04" />
+  <rect x="8" y="8" width="844" height="34" fill="#64748b" fill-opacity="0.14" />
+  <line x1="8" y1="8" x2="852" y2="8" stroke="#64748b" stroke-width="1.6" />
+  <line x1="8" y1="42" x2="852" y2="42" stroke="#64748b" stroke-width="1.2" />
+  <line x1="8" y1="118" x2="852" y2="118" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="8" y1="194" x2="852" y2="194" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="8" y1="270" x2="852" y2="270" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="8" y1="346" x2="852" y2="346" stroke="#64748b" stroke-width="1.6" />
+  <line x1="152" y1="8" x2="152" y2="346" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="328" y1="8" x2="328" y2="346" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+  <line x1="482" y1="8" x2="482" y2="346" stroke="#64748b" stroke-opacity="0.35" stroke-width="1" />
+
+  <text x="80" y="29" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">GPU (아키텍처)</text>
+  <text x="240" y="29" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">네이티브 정밀도</text>
+  <text x="405" y="29" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">FlashAttention</text>
+  <text x="667" y="29" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">실무 모델러 주의 포인트</text>
+
+  
+  <rect x="8" y="42" width="844" height="76" fill="#ef4444" fill-opacity="0.04" />
+  <text x="22" y="75" font-size="12.5" font-weight="bold" fill="#ef4444">V100</text>
+  <text x="22" y="96" font-size="10.5" fill="#8b949e">Volta · SM70</text>
+  <text x="166" y="73" font-size="11.5" font-weight="bold" fill="currentColor">FP16</text>
+  <text x="166" y="93" font-size="10.5" fill="#8b949e">BF16 · FP8 미지원</text>
+  <text x="342" y="73" font-size="11.5" font-weight="bold" fill="#ef4444">FA2 미지원</text>
+  <text x="342" y="93" font-size="10.5" fill="#8b949e">SDPA / xFormers 폴백</text>
+  <text x="496" y="71" font-size="11" fill="currentColor">• BF16 불가 — FP16 발산 위험으로 Loss Scaling 필수</text>
+  <text x="496" y="93" font-size="11" fill="currentColor">• FA2 미지원으로 장문 학습·추론 효율 급락</text>
+
+  
+  <text x="22" y="151" font-size="12.5" font-weight="bold" fill="#4285F4">A100</text>
+  <text x="22" y="172" font-size="10.5" fill="#8b949e">Ampere · SM80</text>
+  <text x="166" y="149" font-size="11.5" font-weight="bold" fill="currentColor">BF16 · INT8</text>
+  <text x="166" y="169" font-size="10.5" fill="#8b949e">FP8 미지원</text>
+  <text x="342" y="149" font-size="11.5" font-weight="bold" fill="currentColor">FlashAttention-2</text>
+  <text x="342" y="169" font-size="10.5" fill="#8b949e">안정 지원 (표준)</text>
+  <text x="496" y="147" font-size="11" fill="currentColor">• 현대 LLM 학습·서빙의 실질적 기준선</text>
+  <text x="496" y="169" font-size="11" fill="currentColor">• FP8 미지원 → W4A16(AWQ/GPTQ) SW 디양자화 사용</text>
+
+  
+  <rect x="8" y="194" width="844" height="76" fill="#10A37F" fill-opacity="0.05" />
+  <text x="22" y="227" font-size="12.5" font-weight="bold" fill="#10A37F">H100</text>
+  <text x="22" y="248" font-size="10.5" fill="#8b949e">Hopper · SM90</text>
+  <text x="166" y="225" font-size="11.5" font-weight="bold" fill="#10A37F">FP8 · BF16</text>
+  <text x="166" y="245" font-size="10.5" fill="#8b949e">Transformer Engine</text>
+  <text x="342" y="225" font-size="11.5" font-weight="bold" fill="currentColor">FlashAttention-3</text>
+  <text x="342" y="245" font-size="10.5" fill="#8b949e">비동기 파이프라인 가속</text>
+  <text x="496" y="223" font-size="11" fill="currentColor">• FP8 네이티브 연산·KV Cache로 처리량 대폭 상승</text>
+  <text x="496" y="245" font-size="11" fill="currentColor">• 단, 하드웨어 네이티브 FP4는 미지원</text>
+
+  
+  <text x="22" y="303" font-size="12.5" font-weight="bold" fill="#a855f7">B200</text>
+  <text x="22" y="324" font-size="10.5" fill="#8b949e">Blackwell · SM100</text>
+  <text x="166" y="301" font-size="11.5" font-weight="bold" fill="#a855f7">FP4 · FP8 · BF16</text>
+  <text x="166" y="321" font-size="10.5" fill="#8b949e">NVFP4 하드웨어 가속</text>
+  <text x="342" y="301" font-size="11.5" font-weight="bold" fill="currentColor">FlashAttention-3+</text>
+  <text x="342" y="321" font-size="10.5" fill="#8b949e">차세대 커널 지원</text>
+  <text x="496" y="299" font-size="11" fill="currentColor">• 4비트 부동소수점(FP4) 하드웨어 레벨 직접 가속</text>
+  <text x="496" y="321" font-size="11" fill="currentColor">• 초대형 MoE·추론 모델 서빙 단가를 극한으로 절감</text>
+</svg></figure>
+<h3>왜 HBM 대역폭과 추론 전용 NPU가 중요해졌는가? (CPU · 통합 메모리 · GPU · NPU)</h3>
+<p>1장(1-2)에서 짚었듯 Decoder-only LLM의 추론(특히 토큰 1개씩 생성하는 Decode 단계)은 연산기 속도보다 <strong>메모리에서 가중치와 KV Cache를 읽어오는 대역폭(Memory Bandwidth)</strong>에 발목이 잡히는 전형적인 <strong>Memory-bound</strong> 작업이다. 기존 컴퓨팅 계층이 LLM에서 부딪히는 한계와 대안 하드웨어가 등장한 배경은 다음과 같다.</p>
+<ul>
+<li><strong>CPU + 시스템 RAM:</strong> 범용 제어·분기 처리에 최적화된 소수의 코어와 일반 DDR 메모리를 사용한다. 메모리 대역폭이 수십~수백 GB/s 수준에 불과해 수십 GB의 LLM 가중치를 매 토큰마다 읽어오면 초당 생성 토큰 수(TPS)가 극단적으로 떨어진다.</li>
+<li><strong>통합 메모리 아키텍처 (Apple Silicon Mac Studio 등):</strong> CPU와 GPU가 최대 수백 GB의 대용량 메모리를 공유해 PCIe 복사(오프로딩) 병목 없이 70B 이상이나 대형 MoE 모델도 한 대에 통째로 올릴 수 있다. 메모리 대역폭도 500~800GB/s 수준이라 <strong>1인·저배치 환경의 토큰 생성(Decode) 속도</strong>는 꽤 실용적이다. 다만 CUDA GPU(Tensor Core) 대비 절대적인 <strong>행렬 연산 성능(FLOPs)</strong>이 크게 떨어져 긴 문서를 한꺼번에 읽는 <strong>Prefill(TTFT) 지연이 길고</strong>, 동시 접속(Batch) 처리나 파인튜닝에는 한계가 뚜렷하므로 사내 프로덕션 서빙보다는 <strong>저예산 PoC·로컬 개발·소수 인원용 검증 장비</strong>로 적합하다.</li>
+<li><strong>GPU + HBM (High Bandwidth Memory):</strong> 수천 개의 병렬 코어(Tensor Core)에 메모리를 수직 적층해 대역폭을 초당 수 TB(H100 약 3.35TB/s, B200 약 8TB/s)까지 끌어올린 HBM을 결합해 LLM 학습과 서빙의 표준이 되었다. 다만 원래 그래픽·범용 병렬 연산용으로 설계되어 제어 회로·캐시 계층 오버헤드가 크고, 전력 소모와 도입 단가가 매우 높다.</li>
+<li><strong>NPU (Neural Processing Unit):</strong> 그래픽 렌더링 등 범용 기능을 덜어내고 <strong>트랜스포머의 행렬 곱셈(GEMM)과 데이터 이동 경로만을 고정·최적화한 전용 반도체</strong>다. 온칩 SRAM(초고속 내부 메모리) 활용도를 극대화해 외부 메모리 왕복을 줄이거나 저전력·고집적으로 추론 처리량을 뽑아내도록 설계된다. 학습과 범용 커스텀 커널 실험에는 여전히 GPU 생태계(CUDA)가 유리하지만, <strong>고정된 아키텍처의 사내 추론 서비스를 낮은 전력·TCO로 상시 서빙</strong>할 때는 리벨리온·퓨리오사AI·Groq 같은 추론 전용 NPU가 강력한 대안이 된다.</li>
+</ul>
+<p>참고로 구글의 <strong>TPU(Tensor Processing Unit)</strong>는 하드웨어 설계상 NPU와 같은 AI 전용 반도체(ASIC) 계열이지만, 온프레미스 추론 대체재보다는 <strong>GCP 클라우드 환경에서 NVIDIA GPU 클러스터를 대체해 초대규모 학습·서빙을 수행하는 인프라(JAX/XLA 생태계)</strong>에 가까운 포지션이다.</p>
+<h3>현장에서 부딪히는 &quot;하드웨어-모델 미스매치&quot; 사례</h3>
+<ul>
+<li><strong>V100 환경에서의 함정:</strong> 사내에 놀고 있는 V100(<code>sm_70</code>) 8장 서버를 배정받았다면, 최신 오픈소스 모델의 기본 학습 스크립트(<code>bf16=True</code>, <code>attn_implementation=&quot;flash_attention_2&quot;</code>)나 Ampere(<code>sm_80</code>) 이상 전용 명령어를 전제로 짠 <strong>Unsloth·QLoRA(<code>bitsandbytes</code>) 퓨전 커널</strong>이 아키텍처 미지원 에러를 뱉으며 막힌다. LoRA 연산 자체의 한계가 아니라 커널·정밀도 호환성 문제이므로, 순수 PyTorch + PEFT 기반의 <strong>FP16 + SDPA/xFormers</strong> 조합으로 우회하고 짧은 컨텍스트의 경량 모델(7B~8B) 중심으로 타협해야 한다.</li>
+<li><strong>양자화 방식의 오해 (하드웨어 가속 vs 메모리 절감):</strong> A100에서도 AWQ·GPTQ 같은 <strong>4비트(INT4) 양자화 모델</strong>을 띄울 수는 있지만, 이는 가중치를 VRAM에 4비트로 압축해 저장했다가 연산 시점에 FP16으로 풀어서 계산(W4A16)하는 방식이다. 따라서 VRAM 절감과 소배치(Memory-bound) 구간 속도 이득은 얻을 수 있지만, <strong>Prefill이나 동시 접속(Batch)이 커지는 Compute-bound 구간에서는 4비트를 16비트로 변환하는 중간 디양자화 오버헤드 때문에 오히려 순정 FP16보다 느려질 수도 있다.</strong> 즉 H100의 네이티브 FP8이나 B200의 네이티브 FP4처럼 <strong>연산기(Tensor Core) 자체의 처리량(FLOPs)</strong>을 끌어올리는 하드웨어 가속과는 결이 다르다.</li>
+<li><strong>NPU 도입 시 연산자(Operator) 호환성 함정:</strong> 사내 추론 비용 절감을 위해 NPU 도입을 검토한다면, 우리가 선택한 모델의 핵심 블록(<strong>GQA, MLA, RoPE 변형, MoE 라우팅 커널</strong> 등)이 해당 NPU 컴파일러에서 네이티브로 지원되는지 반드시 먼저 확인해야 한다. 미지원 연산자가 섞여 있으면 해당 구간만 호스트 CPU로 폴백(Fallback)되면서 전체 추론 속도가 급감한다.</li>
+</ul>
+<p>결국 세 사례 모두 <strong>&quot;구현하려는 모델·양자화 기법이 실제 타깃 하드웨어의 네이티브 명령어와 연산자를 지원하는가&quot;</strong>로 귀결된다. 소프트웨어 우회나 폴백에 기대면 의도한 속도·비용 이득이 사라질 뿐 아니라 오히려 성능 역전이 일어날 수 있으므로, 모델 선정 단계에서 하드웨어 정합성을 최우선으로 검증해야 한다.</p>
+<aside class="callout-card callout-tip" data-callout="tip"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✧</span><strong class="callout-title">3부 핵심 요약 — 모델러의 아키텍처 선정 기준</strong></div><div class="callout-body"><ul>
+<li><strong>메모리·장문 효율:</strong> GQA 또는 MLA 적용 여부와 <code>rope_theta</code> 기반 컨텍스트 한계 확인</li>
+<li><strong>체급 선택:</strong> 단일 노드 VRAM이 빠듯하면 Dense 8B~32B, 멀티 GPU 메모리 여유가 있고 높은 처리량이 필요하면 Sparse MoE 검토</li>
+<li><strong>하드웨어 정합성:</strong> 사내 보유 GPU 세대(V100/A100/H100/B200)에 맞춰 BF16·FP8·FP4 지원 여부와 FlashAttention 가용성을 먼저 확인</li>
+<li><strong>한국어·도메인 적합성:</strong> 사내 실제 문서 샘플로 토크나이저 압축률(문자당 토큰 수)을 먼저 측정</li>
+</ul>
+</div></aside>
+<hr />
+<h2>9. 실전 해부: <code>config.json</code>으로 최신 모델 읽기 (Qwen4-35B-A3B)</h2>
+<p>앞선 2~8장의 이론을 실제 모델에 대입해 보자. 모델러가 새로운 오픈소스 모델을 검토할 때 수십 GB짜리 가중치(<code>.safetensors</code>)를 GPU에 올리기도 전에 가장 먼저 열어보는 파일은 저장소 루트의 수 KB짜리 <code>config.json</code>이다. 어떤 모델이든 아래 4가지 기본 지문만 훑어도 아키텍처 세대와 VRAM 규모가 즉시 가늠된다.</p>
+<ul>
+<li><strong><code>num_attention_heads</code> vs. <code>num_key_value_heads</code>:</strong> 두 값이 같으면 원조 <strong>MHA</strong>, 뒤쪽 값이 더 작으면(예: 32 vs. 8) <strong>GQA</strong>, <code>kv_lora_rank</code> 같은 압축 키가 보이면 <strong>MLA</strong>다. 3-2절의 KV Cache 공식처럼 이 비율(예: 4:1)만큼 서빙 시 세션당 KV Cache VRAM이 정비례해 줄어든다.</li>
+<li><strong><code>rms_norm_eps</code> &amp; <code>hidden_act</code>:</strong> 현대 표준 모델이라면 예외 없이 <code>RMSNorm</code>과 <code>silu</code>(SwiGLU) 조합을 쓴다. <code>LayerNorm</code> + <code>gelu</code> 기반이라면 학습 안정성과 파라미터 효율 면에서 구세대 구조로 판단할 수 있다.</li>
+<li><strong><code>max_position_embeddings</code> &amp; <code>rope_theta</code>:</strong> 기본 최대 컨텍스트 길이와 RoPE 회전 주파수 기준값이다. 사내 RAG·문서 요약용으로 컨텍스트를 늘려야 한다면 이 값을 기준으로 YaRN 등 스케일링 가능 여부를 따진다.</li>
+<li><strong><code>num_local_experts</code> / <code>num_experts_per_tok</code>:</strong> 이 항목이 보이면 <strong>Sparse MoE</strong>다. 추론 속도는 활성 파라미터 기준이지만, <strong>전체 전문가 가중치를 다 올릴 총 VRAM 용량</strong>부터 확보해야 한다.</li>
+</ul>
+<p>이제 이 기준을 실제 공개된 최신 모델인 <strong>Qwen4-35B-A3B</strong><sup id="endnote-ref-7"><a href="#endnote-7" aria-label="미주 7">[7]</a></sup>의 <code>config.json</code>(<code>text_config</code> 핵심 발췌)에 직접 적용해 보자.</p>
+<pre><code class="language-json">{
+  &quot;architectures&quot;: [&quot;Qwen4MoeForConditionalGeneration&quot;],
+  &quot;text_config&quot;: {
+    &quot;dtype&quot;: &quot;bfloat16&quot;,
+    &quot;num_hidden_layers&quot;: 40,
+    &quot;hidden_size&quot;: 2048,
+    &quot;hidden_act&quot;: &quot;silu&quot;, &quot;rms_norm_eps&quot;: 1e-06, &quot;hc_count&quot;: 4, // [a](#note-a)
+    &quot;full_attention_interval&quot;: 4,
+    &quot;layer_types&quot;: [&quot;linear_attention&quot;, &quot;linear_attention&quot;, &quot;linear_attention&quot;, &quot;full_attention&quot;, &quot;...&quot;],
+    &quot;num_attention_heads&quot;: 16, &quot;num_key_value_heads&quot;: 2, &quot;head_dim&quot;: 256, &quot;indexer_budget&quot;: 2048, // [b](#note-b)
+    &quot;mamba_ssm_dtype&quot;: &quot;float32&quot;,
+    &quot;max_position_embeddings&quot;: 1048576,
+    &quot;rope_parameters&quot;: { &quot;rope_theta&quot;: 10000000, &quot;partial_rotary_factor&quot;: 0.25, &quot;mrope_interleaved&quot;: true }, // [c](#note-c)
+    &quot;num_experts&quot;: 256, &quot;num_experts_per_tok&quot;: 8,
+    &quot;moe_intermediate_size&quot;: 512, &quot;shared_expert_intermediate_size&quot;: 512, // [d](#note-d)
+    &quot;ngram_vocab_size_base&quot;: 10000000, &quot;ple_embed_dim&quot;: 2048, &quot;ple_layer_ids&quot;: [2], // [e](#note-e)
+    &quot;mtp_num_hidden_layers&quot;: 1 // [f](#note-f)
+  }
+}
+</code></pre>
+<p>이 JSON 핵심 키만 훑어도 모델의 뼈대와 사내 인프라 요구사항의 80%가 드러난다. 코드 블록 안의 <code>[a]</code>~<code>[f]</code>에 마우스를 올리면 핵심 요약이 미리보기로 뜨고, 클릭하면 아래 해설 위치로 바로 점프하며 해설 끝의 <code>↩</code>를 누르면 다시 코드 줄로 돌아온다.</p>
+<h3>9-1. 1단계: 핵심 키로 읽는 적용 기법과 미적용 기법</h3>
+<ul>
+<li id="note-a" class="inline-note-item"><strong>기본 골격 (<code>hidden_act</code>, <code>rms_norm_eps</code>, <code>hc_count</code>):</strong> <code>silu</code>(SwiGLU)와 <code>RMSNorm</code> 표준을 따르면서, <code>hc_count: 4</code>를 통해 단일 잔차 연결 대신 <strong>4갈래 다중 잔차 스트림(Hyper-Connections)</strong>을 적용했음을 알 수 있다. <a href="#note-ref-a" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="note-b" class="inline-note-item"><strong>하이브리드 어텐션 (<code>layer_types</code>, <code>full_attention_interval</code>, <code>indexer_budget</code>):</strong> 총 40층 중 30층이 고정 메모리 <code>linear_attention</code>(Gated DeltaNet)이고, 4층마다 1층(총 10층)만 <code>full_attention</code>이다. <code>full_attention</code> 층 역시 <code>16:2</code> 비율의 <strong>GQA</strong>에 더해 <code>indexer_budget: 2048</code>로 상위 토큰만 선별하는 <strong>Sparse Attention</strong>을 얹어 1M(<code>1,048,576</code>) 초장문 KV Cache를 극단적으로 압축했다. <a href="#note-ref-b" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="note-c" class="inline-note-item"><strong>위치 인코딩 (<code>max_position_embeddings</code>, <code>rope_parameters</code>):</strong> <code>rope_theta</code>를 <code>10,000,000</code>까지 끌어올렸고, <code>partial_rotary_factor: 0.25</code>로 헤드 차원의 25%에만 RoPE를 적용하며, 멀티모달용 <code>mrope_interleaved</code>를 사용한다. <a href="#note-ref-c" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="note-d" class="inline-note-item"><strong>Sparse MoE (<code>num_experts</code>, <code>shared_expert_intermediate_size</code>):</strong> 256개의 세분화된 전문가(<code>moe_intermediate_size: 512</code>) 중 토큰당 8개만 활성화하고, 모든 토큰이 공통으로 거치는 공유 전문가(Shared Expert) 1개를 별도로 둔 구조다. <a href="#note-ref-d" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li><strong>반대로 '없는 것' 확인:</strong> <code>kv_lora_rank</code> 같은 키가 없으므로 DeepSeek 계열의 <strong>표준 MLA는 채택하지 않았음</strong>을 바로 확인할 수 있다. 대신 하이브리드 선형 어텐션 + Sparse GQA 조합으로 KV Cache 문제를 풀었다.</li>
+</ul>
+<h3>9-2. 2단계: 모델명과 다른 실제 VRAM 역산하기</h3>
+<p>모델명만 보면 <code>35B-A3B</code>이므로 BF16 기준 약 70GB(H100 1장 또는 A100 80GB 1장)에 간신히 올라갈 것처럼 보인다. 하지만 <code>config.json</code> 하단의 <code>[e]</code>, <code>[f]</code> 키가 이 계산을 뒤집는다.</p>
+<ul>
+<li id="note-e" class="inline-note-item"><strong>N-gram 임베딩 테이블 (<code>ngram_vocab_size_base: 10000000</code>, <code>ple_embed_dim: 2048</code>):</strong> 약 1,000만 개의 N-gram 항목에 2048차원 임베딩을 매핑하는 <strong>PLE(Per-Layer N-gram Embedding)</strong> 테이블이 약 <strong>20B 파라미터</strong>를 차지한다. <a href="#note-ref-e" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="note-f" class="inline-note-item"><strong>보조 예측 헤드 (<code>mtp_num_hidden_layers: 1</code>):</strong> 추론 가속(Speculative Decoding)과 학습 효율을 위한 <strong>MTP(Multi-Token Prediction)</strong> 헤드가 약 <strong>2B 파라미터</strong>를 추가한다. <a href="#note-ref-f" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+</ul>
+<p>결과적으로 실제 전체 파라미터는 <strong>35B + 20B + 2B = 57B(BF16 기준 ~114GB)</strong>에 달한다. 여기에 <code>mamba_ssm_dtype: &quot;float32&quot;</code> 설정까지 감안하면, 80GB GPU 1장으로는 BF16 로딩 자체가 불가능하며 <strong>최소 2장 이상(또는 FP8/INT4 양자화, 혹은 PLE 테이블 CPU 오프로딩 지원 엔진)</strong>을 전제로 인프라를 잡아야 한다.</p>
+<p>정밀도(BF16 · FP8 · INT4/FP4)별 순수 가중치에 사내 실무 기준인 <strong>1M 토큰 풀(예: 128K 컨텍스트 × 동시 8명) KV Cache</strong>와 <strong>런타임 버퍼(~6GB)</strong>까지 더한 총 필요 VRAM은 아래처럼 산출된다.</p>
+<figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 276" width="860" height="276">
+  <rect x="8" y="8" width="844" height="260" rx="8" fill="#64748b" fill-opacity="0.04" stroke="#64748b" stroke-opacity="0.25" stroke-width="1" />
+
+  
+  <text x="24" y="30" font-size="11.5" font-weight="bold" fill="currentColor">정밀도별 가중치 + 1M 토큰 풀 총 VRAM (1GB = 4.5px)</text>
+  <rect x="404" y="19" width="11" height="11" rx="2" fill="#4285F4" fill-opacity="0.85" />
+  <text x="419" y="28.5" font-size="10" fill="currentColor">Core (35B)</text>
+  <rect x="488" y="19" width="11" height="11" rx="2" fill="#f59e0b" fill-opacity="0.85" />
+  <text x="503" y="28.5" font-size="10" fill="currentColor">PLE (20B)</text>
+  <rect x="564" y="19" width="11" height="11" rx="2" fill="#a855f7" fill-opacity="0.85" />
+  <text x="579" y="28.5" font-size="10" fill="currentColor">MTP (2B)</text>
+  <rect x="638" y="19" width="11" height="11" rx="2" fill="#10A37F" fill-opacity="0.22" stroke="#10A37F" stroke-dasharray="2,2" />
+  <text x="653" y="28.5" font-size="10" fill="#10A37F">KV Cache (1M 풀)</text>
+  <rect x="756" y="19" width="11" height="11" rx="2" fill="#64748b" fill-opacity="0.45" />
+  <text x="771" y="28.5" font-size="10" fill="#8b949e">런타임</text>
+  <line x1="20" y1="42" x2="840" y2="42" stroke="#64748b" stroke-opacity="0.3" stroke-width="1" />
+
+  
+  <text x="152" y="56" font-size="9.5" text-anchor="middle" fill="#8b949e">0GB</text>
+  <line x1="260" y1="60" x2="260" y2="214" stroke="#64748b" stroke-opacity="0.2" stroke-width="1" stroke-dasharray="3,3" />
+  <text x="260" y="56" font-size="9.5" text-anchor="middle" fill="#8b949e">24GB</text>
+  <line x1="368" y1="60" x2="368" y2="214" stroke="#64748b" stroke-opacity="0.2" stroke-width="1" stroke-dasharray="3,3" />
+  <text x="368" y="56" font-size="9.5" text-anchor="middle" fill="#8b949e">48GB</text>
+  <line x1="512" y1="60" x2="512" y2="214" stroke="#ef4444" stroke-opacity="0.45" stroke-width="1.3" stroke-dasharray="3,3" />
+  <text x="512" y="56" font-size="9.5" font-weight="bold" text-anchor="middle" fill="#ef4444">80GB 경계</text>
+  <line x1="782" y1="60" x2="782" y2="214" stroke="#64748b" stroke-opacity="0.2" stroke-width="1" stroke-dasharray="3,3" />
+  <text x="782" y="56" font-size="9.5" text-anchor="middle" fill="#8b949e">140GB</text>
+
+  
+  <text x="24" y="84" font-size="12.5" font-weight="bold" fill="currentColor">BF16 (원형)</text>
+  <text x="24" y="100" font-size="10.5" fill="#8b949e">가중치 114G + BF16 KV</text>
+
+  
+  <rect x="152" y="68" width="313" height="32" rx="4" fill="#4285F4" fill-opacity="0.82" />
+  <text x="308" y="88" font-size="11" font-weight="bold" text-anchor="middle" fill="#ffffff">Core ~70 GB</text>
+  <rect x="467" y="68" width="178" height="32" rx="4" fill="#f59e0b" fill-opacity="0.85" />
+  <text x="556" y="88" font-size="11" font-weight="bold" text-anchor="middle" fill="#ffffff">PLE ~40 GB</text>
+  <rect x="647" y="68" width="18" height="32" rx="3" fill="#a855f7" fill-opacity="0.85" />
+  <text x="656" y="88" font-size="8" font-weight="bold" text-anchor="middle" fill="#ffffff">4G</text>
+  <rect x="667" y="68" width="88" height="32" rx="4" fill="#10A37F" fill-opacity="0.2" stroke="#10A37F" stroke-width="1.2" stroke-dasharray="3,2" />
+  <text x="711" y="83" font-size="9.5" font-weight="bold" text-anchor="middle" fill="#10A37F">KV ~20G</text>
+  <text x="711" y="94" font-size="8" text-anchor="middle" fill="#10A37F">(BF16)</text>
+  <rect x="757" y="68" width="25" height="32" rx="3" fill="#64748b" fill-opacity="0.45" />
+  <text x="769.5" y="88" font-size="8" font-weight="bold" text-anchor="middle" fill="#ffffff">6G</text>
+  <text x="790" y="88" font-size="12" font-weight="bold" fill="currentColor">~140 GB</text>
+
+  
+  <text x="24" y="134" font-size="12.5" font-weight="bold" fill="#10A37F">FP8 (양자화)</text>
+  <text x="24" y="150" font-size="10.5" fill="#8b949e">가중치 57G + FP8 KV</text>
+
+  
+  <rect x="152" y="118" width="156" height="32" rx="4" fill="#4285F4" fill-opacity="0.82" />
+  <text x="230" y="138" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#ffffff">Core ~35 GB</text>
+  <rect x="310" y="118" width="88" height="32" rx="4" fill="#f59e0b" fill-opacity="0.85" />
+  <text x="354" y="138" font-size="10" font-weight="bold" text-anchor="middle" fill="#ffffff">PLE ~20G</text>
+  <rect x="400" y="118" width="9" height="32" rx="2" fill="#a855f7" fill-opacity="0.85" />
+  <rect x="411" y="118" width="43" height="32" rx="4" fill="#10A37F" fill-opacity="0.2" stroke="#10A37F" stroke-width="1.2" stroke-dasharray="3,2" />
+  <text x="432.5" y="133" font-size="8.8" font-weight="bold" text-anchor="middle" fill="#10A37F">KV 10G</text>
+  <text x="432.5" y="144" font-size="7.8" text-anchor="middle" fill="#10A37F">(FP8)</text>
+  <rect x="456" y="118" width="25" height="32" rx="3" fill="#64748b" fill-opacity="0.45" />
+  <text x="468.5" y="138" font-size="8" font-weight="bold" text-anchor="middle" fill="#ffffff">6G</text>
+  <text x="490" y="138" font-size="12" font-weight="bold" fill="#10A37F">~73 GB</text>
+
+  
+  <text x="24" y="184" font-size="12.5" font-weight="bold" fill="#a855f7">INT4 / FP4</text>
+  <text x="24" y="200" font-size="10.5" fill="#8b949e">가중치 29G + FP8 KV</text>
+
+  
+  <rect x="152" y="168" width="79" height="32" rx="4" fill="#4285F4" fill-opacity="0.82" />
+  <text x="191.5" y="188" font-size="10" font-weight="bold" text-anchor="middle" fill="#ffffff">~18 GB</text>
+  <rect x="233" y="168" width="44" height="32" rx="4" fill="#f59e0b" fill-opacity="0.85" />
+  <text x="255" y="188" font-size="10" font-weight="bold" text-anchor="middle" fill="#ffffff">10G</text>
+  <rect x="279" y="168" width="5" height="32" rx="2" fill="#a855f7" fill-opacity="0.85" />
+  <rect x="286" y="168" width="43" height="32" rx="4" fill="#10A37F" fill-opacity="0.2" stroke="#10A37F" stroke-width="1.2" stroke-dasharray="3,2" />
+  <text x="307.5" y="183" font-size="8.8" font-weight="bold" text-anchor="middle" fill="#10A37F">KV 10G</text>
+  <text x="307.5" y="194" font-size="7.8" text-anchor="middle" fill="#10A37F">(FP8)</text>
+  <rect x="331" y="168" width="25" height="32" rx="3" fill="#64748b" fill-opacity="0.45" />
+  <text x="343.5" y="188" font-size="8" font-weight="bold" text-anchor="middle" fill="#ffffff">6G</text>
+  <text x="365" y="188" font-size="12" font-weight="bold" fill="#a855f7">~45 GB</text>
+
+  
+  <rect x="20" y="216" width="820" height="40" rx="4" fill="#64748b" fill-opacity="0.09" />
+  <text x="430" y="232" font-size="10.2" font-weight="bold" text-anchor="middle" fill="currentColor">※ 하이브리드 선형 어텐션(30층) + Sparse GQA(10층) 덕분에 1M 토큰 풀 KV Cache가 ~20GB(FP8 KV 시 ~10GB)로 억제된다.</text>
+  <text x="430" y="248" font-size="9.8" fill="#8b949e" text-anchor="middle">(동일 스펙 Dense GQA 40층이면 ~80GB, 일반 32B급 Dense GQA 모델이면 KV Cache만 ~160GB가 필요하다.)</text>
+</svg></figure>
+<p><em>Qwen4-35B-A3B의 정밀도별 가중치 및 1M 토큰 풀 정적 VRAM 추정 비교(동일 축척: 1GB=4.5px) — 모델명(<code>35B</code>)만 보고 예상한 70GB(BF16)와 달리 PLE 테이블(20B)과 MTP(2B)가 더해져 순수 가중치만 ~114GB(BF16)에 달하며, 단일 정밀도 가정 시 FP8 가중치와 FP8 KV Cache를 결합해야 1M 토큰 풀까지 80GB 경계(~73GB) 안쪽에 들어온다.</em></p>
+<p>실제 사내 서비스 시나리오를 대입해 <strong>KV Cache와 런타임 버퍼까지 합산한 총 필요 VRAM</strong>을 역산해 보면 아키텍처 설계의 실질적 효과가 드러난다. 사내 전 직원이 수백~수천 명이라도 같은 시점에 GPU에서 토큰을 생성 중인 활성 동시 배치(Active Concurrent Requests)는 보통 8~32명 수준이므로, 실무에서는 다음 두 구간을 기준으로 총 활성 토큰 풀(Token Pool)을 잡는다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">사내 서비스 시나리오</th>
+<th style="text-align:left">요청당 평균 컨텍스트</th>
+<th style="text-align:left">동시 활성 세션(Batch)</th>
+<th style="text-align:left">총 활성 토큰 풀</th>
+<th style="text-align:left">대표 업무 유스케이스</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>표준 사내 RAG · 업무 챗봇</strong></td>
+<td style="text-align:left"><strong>32K</strong> (A4 약 30~40장)</td>
+<td style="text-align:left"><strong>16명</strong></td>
+<td style="text-align:left"><strong>512K 토큰</strong></td>
+<td style="text-align:left">사내 규정·위키 검색, 코드 리뷰, 문서 요약</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>장문 문서 분석 · 에이전트</strong></td>
+<td style="text-align:left"><strong>128K</strong> (단행본 1권 분량)</td>
+<td style="text-align:left"><strong>8명</strong> (또는 1M × 1명)</td>
+<td style="text-align:left"><strong>1,024K (1M) 토큰</strong></td>
+<td style="text-align:left">계약서·감사 보고서 통째 분석, 긴 멀티턴 에이전트</td>
+</tr>
+</tbody>
+</table>
+<p>Qwen4-35B-A3B는 전체 40개 레이어 중 30개를 선형 어텐션(Gated DeltaNet)으로, 10개만 Sparse GQA(<code>num_key_value_heads: 2</code>, <code>head_dim: 256</code>)로 구성해 KV Cache 단가를 극도로 낮췄다. <strong>총 1M 토큰 풀(128K × 동시 8명, 또는 32K × 동시 32명)</strong> 기준으로 정밀도별 총 VRAM을 역산하면 다음과 같다.</p>
+<ul>
+<li><strong>① 순수 모델 가중치:</strong> BF16 원형 <strong>~114 GB</strong> · FP8 양자화 <strong>~57 GB</strong> · INT4/FP4 양자화 <strong>~29 GB</strong></li>
+<li><strong>② KV Cache + 선형 상태(State) 메모리 (1M 토큰 풀 기준):</strong> GQA 10개 레이어의 토큰당 BF16 KV 크기는 <span class="math-inline">$2 \times 10 \times 2 \times 256 \times 2\text{ bytes} = 20\text{ KB/token}$</span>이므로 BF16 기준 <strong>~20 GB</strong>다(선형 어텐션 30개 레이어의 고정 상태 메모리는 8~16명 기준 ~0.3~0.4GB 수준). 네이티브 FP8 연산 환경(FP8 · INT4/FP4 행)에서 KV Cache까지 FP8로 양자화하면 <strong>~10 GB</strong>로 절반 더 줄어든다.</li>
+<li><strong>③ 활성화(Activation) 버퍼 및 CUDA Graph·런타임 오버헤드:</strong> <strong>~6 GB</strong> <em>(일반적으로 5~8GB 구간)</em></li>
+<li><strong>④ 정밀도별 총 필요 VRAM 합계:</strong>
+<ul>
+<li><strong>BF16 (가중치 + BF16 KV):</strong> <span class="math-inline">$114 + 20 + 6 = \mathbf{\sim 140\text{ GB}}$</span></li>
+<li><strong>FP8 (가중치 + FP8 KV):</strong> <span class="math-inline">$57 + 10 + 6 = \mathbf{\sim 73\text{ GB}}$</span> <em>(KV를 BF16으로 유지할 경우 ~83 GB)</em></li>
+<li><strong>INT4 / FP4 (가중치 + FP8 KV):</strong> <span class="math-inline">$29 + 10 + 6 = \mathbf{\sim 45\text{ GB}}$</span></li>
+</ul>
+</li>
+</ul>
+<p>위 합계는 블록 전체에 동일 바이트 수를 적용한 <strong>정적 용량 추정치</strong>이므로(실제 배포에서는 가중치·KV Cache·인덱서·비전 인코더 정밀도가 분리될 수 있음), 최종 80GB 단일 GPU 적재 여부는 실제 엔진 드라이런으로 확정해야 한다. 만약 이 모델이 하이브리드 선형 어텐션 없이 동일 헤드 스펙의 40층 Dense GQA(토큰당 80KB)였다면 KV Cache만 <strong>~80 GB</strong>, 일반적인 32B급 Dense GQA 모델(64층 · KV 헤드 8개 · head_dim 128, 토큰당 160KB) 기준으로는 <strong>~160 GB</strong>가 필요했을 것이다. 구체적인 서빙 엔진(vLLM·SGLang)의 <code>gpu-memory-utilization</code> 설정, FP8 KV Cache 활성화, Tensor Parallelism(TP) 및 Host RAM 오프로딩 튜닝 전략은 이어지는 <strong>4부(서빙 최적화)</strong>에서 다룬다.</p>
+<h3>9-3. 3단계: <code>config.json</code>과 <code>print(model)</code>만으로 안 보이는 영역</h3>
+<p>설정 파일과 PyTorch 모델 트리(<code>print(model)</code>)만으로는 구조의 <em>존재 여부</em>는 알 수 있지만, 실제 <strong>연산 순서와 데이터 흐름의 세부 동작</strong>은 놓치기 쉽다.</p>
+<ul>
+<li><strong>정확한 게이팅·정규화 위치:</strong> <code>hc_count: 4</code>가 잔차 스트림을 어떤 수식으로 혼합하는지, <code>QK-Norm</code>이 RoPE 전후 중 어디에 붙는지, <code>output_gate_type: &quot;sigmoid&quot;</code>가 어텐션 출력의 어느 지점에 곱해지는지는 실제 <code>modeling_*.py</code>의 <code>forward()</code> 메서드를 열어야 확정할 수 있다.</li>
+<li><strong>서빙 엔진 커널 호환성:</strong> <code>config.json</code>에 <code>linear_attention</code>, <code>indexer_budget</code>, <code>ple_layer_ids</code> 같은 최신 커스텀 블록이 많을수록, 사내에서 쓰는 vLLM·SGLang 버전이 해당 아키텍처(<code>Qwen4MoeForConditionalGeneration</code>)의 전용 CUDA 커널과 Prefix Caching을 정식 지원하는지 배포 전 반드시 릴리스 노트로 교차 검증해야 한다.</li>
+<li><strong>파인튜닝 모델 도입 시 함께 점검할 설정 파일:</strong> <code>config.json</code>은 실제 모델 로딩용 설계도라 텐서 크기(<code>hidden_size</code>, <code>vocab_size</code> 등)가 틀리면 로딩 자체가 막히지만, <code>max_position_embeddings</code>·<code>eos_token_id</code> 같은 비구조 필드나 사람이 수동 관리하는 <code>README.md</code>(Model Card), 그리고 SFT 과정에서 자주 바뀌는 **<code>tokenizer_config.json</code>(<code>chat_template</code>)·<code>generation_config.json</code>**은 갱신이 누락되어도 에러 없이 넘어가 추론 오작동을 일으킨다. 따라서 외부 파인튜닝 모델을 받아올 때는 <code>config.json</code>과 함께 토크나이저·생성 설정 파일까지 반드시 교차 점검해야 한다.</li>
+</ul>
+<aside class="callout-card callout-tip" data-callout="tip"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✧</span><strong class="callout-title">현업 데이터가 도착하기 전, 모델러의 3단계 사전 검증 루틴</strong></div><div class="callout-body"><p><code>config.json</code> 해부로 후보 모델을 좁혔다면 실제 사내 GPU에서 아래 3단계를 먼저 끝내 두어야 현업 데이터가 도착한 날 곧바로 본학습에 진입할 수 있다.</p>
+<ol>
+<li><strong>토크나이저 토큰 효율 측정:</strong> 사내 업무 문서 샘플로 한국어·도메인 용어 분할 수와 목표 컨텍스트 길이(<code>max_seq_len</code>)를 확정한다.</li>
+<li><strong>목표 길이 실측 피크 VRAM 확인:</strong> 실제 사용할 배치·컨텍스트 길이로 1스텝 Forward/Backward를 돌려 OOM 없이 여유 VRAM이 남는지 확인한다.</li>
+<li><strong>Dummy 데이터 드라이런:</strong> 임시 데이터셋으로 짧은 SFT/LoRA 학습을 완주하고, 체크포인트 저장·재개(Resume) 및 추론 로딩까지 정상 동작하는지 검증한다.</li>
+</ol>
+</div></aside>
+<hr />
+<h2>10. 다음 단계: 모델 서빙 최적화와 정량 평가(Eval)</h2>
+<p>아키텍처를 이해하고 우리 서비스에 맞는 모델을 설계·튜닝했다면, 이제 이 모델을 프로덕션 수준으로 안정적으로 서빙하고 숫자로 검증할 차례다. 이어지는 <strong>4부</strong>에서는 <strong>vLLM 기반 온프레미스 서빙 최적화, Guided JSON(Constrained Decoding) 출력 통제, 관측성(Observability), 그리고 골든 데이터셋 기반 자동 평가(Eval)</strong>를 다룬다.</p>
+<hr />
+<h2>참고 자료</h2>
+<ol>
+<li id="endnote-1" class="inline-note-item"><strong>Transformer:</strong> <a href="https://arxiv.org/abs/1706.03762">Vaswani et al. (2017), <em>Attention Is All You Need</em> (arXiv:1706.03762)</a> <a href="#endnote-ref-1" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="endnote-2" class="inline-note-item"><strong>Jev (System One Decision Model):</strong> <a href="https://typesafe.ai/">TypeSafe AI (2026), <em>Jev: Decision-Only Models for Classification, Routing, and Scoring</em></a> <a href="#endnote-ref-2" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="endnote-3" class="inline-note-item"><strong>RoPE:</strong> <a href="https://arxiv.org/abs/2104.09864">Su et al. (2021), <em>RoFormer: Enhanced Transformer with Rotary Position Embedding</em> (arXiv:2104.09864)</a> <a href="#endnote-ref-3" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="endnote-4" class="inline-note-item"><strong>YaRN:</strong> <a href="https://arxiv.org/abs/2309.00071">Peng et al. (2023), <em>YaRN: Efficient Context Window Extension of Large Language Models</em> (arXiv:2309.00071)</a> <a href="#endnote-ref-4" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="endnote-5" class="inline-note-item"><strong>GQA:</strong> <a href="https://arxiv.org/abs/2305.13245">Ainslie et al. (2023), <em>GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints</em> (arXiv:2305.13245)</a> <a href="#endnote-ref-5" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="endnote-6" class="inline-note-item"><strong>DeepSeek-V2 (MLA · DeepSeekMoE):</strong> <a href="https://arxiv.org/abs/2405.04434">DeepSeek-AI (2024), <em>DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model</em> (arXiv:2405.04434)</a> <a href="#endnote-ref-6" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="endnote-7" class="inline-note-item"><strong>Qwen4-35B-A3B:</strong> <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">Hugging Face — <code>Qwen/Qwen4-35B-A3B</code> 모델 카드</a> · <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/config.json"><code>config.json</code></a> · <a href="https://huggingface.co/blog/qwen4">Hugging Face Blog — <em>Welcome Qwen 4</em></a> · <a href="https://sebastianraschka.com/llm-architecture-gallery/models/qwen4-35b-a3b/">Sebastian Raschka — <em>Qwen4 35B-A3B Architecture</em></a> <a href="#endnote-ref-7" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+</ol>
+<hr />
+<aside class="callout-card callout-summary" data-callout="summary"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✦</span><strong class="callout-title">사내 AI 서비스 구축 시리즈 목차 (완결)</strong></div><div class="callout-body"><ul>
+<li><strong>1부 · 기획과 제안:</strong> <a href="/post/research/llm-service-planning/">[LLM|기획] 사내 AI 서비스 TF 결성부터 제안서 통과까지</a></li>
+<li><strong>2부 · 학습과 데이터 (이전 글):</strong> <a href="/post/research/llm-data-and-training/">[LLM|데이터] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</a></li>
+<li><strong>3부 · 모델 설계 (현재 글):</strong> <code>[LLM|모델링] 트랜스포머 아키텍처의 진화와 실무 모델러의 구조 설계</code></li>
+<li><strong>4부 · 서빙과 평가 (다음 글):</strong> <a href="/post/research/llm-service-implementation/">[LLM|서빙·평가] vLLM 서빙 최적화, Guided JSON, 그리고 골든 데이터셋 기반 Eval</a></li>
+<li><strong>5부 · 신뢰성과 보안:</strong> <a href="/post/research/llm-hallucination-and-security/">[LLM|신뢰성·보안] 할루시네이션 방어와 엔터프라이즈 AI 보안 거버넌스</a></li>
+<li><strong>6부 · 에이전트와 시스템 통합:</strong> <a href="/post/research/llm-agent-and-integration/">[LLM|에이전트·통합] Production RAG, Tool Calling·MCP, 그리고 레거시 시스템 통합</a></li>
+<li><strong>7부 · 지속 운영과 비용 최적화:</strong> <a href="/post/research/llm-operations-and-finops/">[LLM|지속운영·최적화] 데이터 플라이휠, 무중단 모델 교체, 그리고 AI FinOps</a></li>
+</ul>
+</div></aside>
+</div></article></section></main>
+  <footer class="site-footer"><div class="shell footer-inner"><p>© 2026 euoom</p></div></footer>
+</body>
+</html>

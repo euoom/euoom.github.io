@@ -34,7 +34,12 @@
   <header class="site-header"><div class="shell header-inner"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">e.</span><span>euoom</span></a><nav class="site-nav" aria-label="주요 메뉴"><a href="/" class="nav-link">블로그</a><a href="https://github.com/euoom" class="nav-link" target="_blank" rel="noopener noreferrer">GitHub</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="테마 변경">☀</button></nav></div></header>
   <main id="main" class="shell"><section class="post-detail active"><a class="back-link" href="/">← 블로그로 돌아가기</a><article><header><p class="article-kicker">🗺️ · LLM · 기획 · AI서비스 · TF · 제안서 · 정부과제 · ROI</p><h1 class="article-title">[LLM|기획] 사내 AI 서비스 TF 결성부터 제안서 통과까지</h1><p class="article-summary">신규 TF를 꾸려 LLM 기반 AI 서비스를 기획하고 의사결정권자를 설득하는 실무 흐름을 정리합니다. 사용자와 핵심 병목 정의, 수익·예산·기회비용·기간을 잇는 기획 사이클, 사내 보고·정부과제·투자 유치를 아우르는 제안서 전략, 기존 팀 공백 방어와 TF 인력 확보, 그리고 No-Go 자산화까지 다룹니다.</p><div class="article-meta"><time datetime="2026-11-27">2026-11-27</time></div></header><div class="markdown-body"><aside class="callout-card callout-summary" data-callout="summary"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✦</span><strong class="callout-title">사내 AI 서비스 구축 시리즈 목차</strong></div><div class="callout-body"><ul>
 <li><strong>1부 · 기획과 제안 (현재 글):</strong> <code>[LLM|기획] 사내 AI 서비스 TF 결성부터 제안서 통과까지</code> — 타깃·병목 정의, 수익·예산·기회비용 역산, 제안서 전략과 팀 구성</li>
-<li><strong>2부 · 학습과 데이터:</strong> <a href="/post/research/llm-training-strategy/">[LLM|학습전략] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</a> — CPT·SFT·DPO·ORPO·PPO·GRPO 흐름과 현업 요청용 엑셀 스키마</li>
+<li><strong>2부 · 학습과 데이터:</strong> <a href="/post/research/llm-data-and-training/">[LLM|데이터] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</a> — CPT·SFT·DPO·ORPO·PPO·GRPO 흐름과 현업 요청용 엑셀 스키마</li>
+<li><strong>3부 · 모델 설계:</strong> <a href="/post/research/llm-modeling-architecture/">[LLM|모델링] 트랜스포머 아키텍처의 진화와 실무 모델러의 구조 설계</a> — 트랜스포머 핵심 블록의 진화(GQA·MLA·RoPE·SwiGLU·MoE)와 모델러의 아키텍처 설계 기준</li>
+<li><strong>4부 · 서빙과 평가:</strong> <a href="/post/research/llm-service-implementation/">[LLM|서빙·평가] vLLM 서빙 최적화, Guided JSON, 그리고 골든 데이터셋 기반 Eval</a> — vLLM 서빙 최적화, Guided JSON, 관측성·폴백, 골든 데이터셋 기반 Eval</li>
+<li><strong>5부 · 신뢰성과 보안:</strong> <a href="/post/research/llm-hallucination-and-security/">[LLM|신뢰성·보안] 할루시네이션 방어와 엔터프라이즈 AI 보안 거버넌스</a> — 할루시네이션 방어(모델 내재·시스템), 프롬프트 인젝션·PII 마스킹·가드레일·에이전트 권한 통제</li>
+<li><strong>6부 · 에이전트와 시스템 통합:</strong> <a href="/post/research/llm-agent-and-integration/">[LLM|에이전트·통합] Production RAG, Tool Calling·MCP, 그리고 레거시 시스템 통합</a> — RAG, Tool Calling·MCP, 멀티에이전트, Computer Use·RPA·리버스 엔지니어링·마이그레이션</li>
+<li><strong>7부 · 지속 운영과 비용 최적화:</strong> <a href="/post/research/llm-operations-and-finops/">[LLM|지속운영·최적화] 데이터 플라이휠, 무중단 모델 교체, 그리고 AI FinOps</a> — 데이터 플라이휠, 무중단 모델 교체(Shadow/Canary), 프롬프트 캐싱·Batch·모델 증류(FinOps)</li>
 </ul>
 </div></aside>
 <p>회사에서 &quot;우리도 LLM을 활용한 AI 서비스를 하나 만들어 보자&quot;는 이야기가 나오면, 개발팀은 곧장 어떤 오픈소스 모델을 쓸지, GPU를 몇 장 사야 할지부터 고민하기 쉽다. 하지만 신규 TF(Task Force)를 꾸려 실제로 일을 굴려 보면 <mark class="hl">가장 먼저 부딪히는 벽은 기술이 아니라 '의사결정권자 설득'과 '자원과 인력 확보'</mark>다.</p>
@@ -228,9 +233,14 @@
 <h2>5. TF 킥오프 직후, 다음 단계로</h2>
 <p>제안서가 통과되고 TF 인력 구성과 기존 팀 공백 대책까지 정리되었다면 이제 본격적인 실행 단계다. 만약 우리 서비스가 단순 프롬프트나 RAG를 넘어 <strong>LLM을 직접 학습시켜야 하는 구조</strong>로 결정되었다면, 모델 아키텍처를 고르거나 GPU 서버를 세팅하기 전에 가장 먼저 착수해야 할 일이 있다. 바로 <strong>학습 전략을 세우고 현업 부서에 데이터 수집 협조 요청을 보내는 것</strong>이다.</p>
 <p>양질의 데이터는 단숨에 모이지 않기 때문이다. 이어지는 2부 글에서는 CPT·SFT·DPO·ORPO·PPO·GRPO 등 주요 학습 전략의 차이와, 현업 담당자에게 바로 전달할 수 있는 엑셀 형태의 데이터 요청 양식을 구체적으로 정리한다.</p>
-<aside class="callout-card callout-summary" data-callout="summary"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✦</span><strong class="callout-title">사내 AI 서비스 구축 시리즈 목차</strong></div><div class="callout-body"><ul>
+<aside class="callout-card callout-summary" data-callout="summary"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✦</span><strong class="callout-title">사내 AI 서비스 구축 시리즈 목차 (완결)</strong></div><div class="callout-body"><ul>
 <li><strong>1부 · 기획과 제안 (현재 글):</strong> <code>[LLM|기획] 사내 AI 서비스 TF 결성부터 제안서 통과까지</code></li>
-<li><strong>2부 · 학습과 데이터 (다음 글):</strong> <a href="/post/research/llm-training-strategy/">[LLM|학습전략] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</a></li>
+<li><strong>2부 · 학습과 데이터 (다음 글):</strong> <a href="/post/research/llm-data-and-training/">[LLM|데이터] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</a></li>
+<li><strong>3부 · 모델 설계:</strong> <a href="/post/research/llm-modeling-architecture/">[LLM|모델링] 트랜스포머 아키텍처의 진화와 실무 모델러의 구조 설계</a></li>
+<li><strong>4부 · 서빙과 평가:</strong> <a href="/post/research/llm-service-implementation/">[LLM|서빙·평가] vLLM 서빙 최적화, Guided JSON, 그리고 골든 데이터셋 기반 Eval</a></li>
+<li><strong>5부 · 신뢰성과 보안:</strong> <a href="/post/research/llm-hallucination-and-security/">[LLM|신뢰성·보안] 할루시네이션 방어와 엔터프라이즈 AI 보안 거버넌스</a></li>
+<li><strong>6부 · 에이전트와 시스템 통합:</strong> <a href="/post/research/llm-agent-and-integration/">[LLM|에이전트·통합] Production RAG, Tool Calling·MCP, 그리고 레거시 시스템 통합</a></li>
+<li><strong>7부 · 지속 운영과 비용 최적화:</strong> <a href="/post/research/llm-operations-and-finops/">[LLM|지속운영·최적화] 데이터 플라이휠, 무중단 모델 교체, 그리고 AI FinOps</a></li>
 </ul>
 </div></aside>
 </div></article></section></main>

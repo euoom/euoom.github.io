@@ -7,14 +7,14 @@
   <meta name="author" content="euoom" />
   <meta name="theme-color" content="#0b0d10" />
   <meta property="og:type" content="article" />
-  <meta property="og:title" content="[LLM|학습전략] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조" />
+  <meta property="og:title" content="[LLM|데이터] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조" />
   <meta property="og:description" content="LLM 직접 학습을 결정한 뒤 데이터 수집 협조를 요청하기 위한 기반 지식으로, 영어권에서 흔히 Alignment(정렬)로 묶이는 연구 시기별 LLM 학습 전략의 진화와 단계별 엑셀 데이터 구조를 정리합니다." />
-  <meta property="og:url" content="https://euoom.github.io/post/research/llm-training-strategy/" />
+  <meta property="og:url" content="https://euoom.github.io/post/research/llm-data-and-training/" />
   <meta property="article:published_time" content="2026-12-04" />
   <meta name="twitter:card" content="summary" />
-  <link rel="canonical" href="https://euoom.github.io/post/research/llm-training-strategy/" />
+  <link rel="canonical" href="https://euoom.github.io/post/research/llm-data-and-training/" />
   <link rel="alternate" type="application/rss+xml" title="euoom — 블로그" href="https://euoom.github.io/feed.xml" />
-  <title>[LLM|학습전략] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조 — euoom</title>
+  <title>[LLM|데이터] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조 — euoom</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -32,9 +32,14 @@
 <body>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
   <header class="site-header"><div class="shell header-inner"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">e.</span><span>euoom</span></a><nav class="site-nav" aria-label="주요 메뉴"><a href="/" class="nav-link">블로그</a><a href="https://github.com/euoom" class="nav-link" target="_blank" rel="noopener noreferrer">GitHub</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="테마 변경">☀</button></nav></div></header>
-  <main id="main" class="shell"><section class="post-detail active"><a class="back-link" href="/">← 블로그로 돌아가기</a><article><header><p class="article-kicker">🧭 · LLM · 학습전략 · Alignment · SFT · DPO · ORPO · PPO · GRPO · DAPO</p><h1 class="article-title">[LLM|학습전략] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</h1><p class="article-summary">LLM 직접 학습을 결정한 뒤 데이터 수집 협조를 요청하기 위한 기반 지식으로, 영어권에서 흔히 Alignment(정렬)로 묶이는 연구 시기별 LLM 학습 전략의 진화와 단계별 엑셀 데이터 구조를 정리합니다.</p><div class="article-meta"><time datetime="2026-12-04">2026-12-04</time></div></header><div class="markdown-body"><aside class="callout-card callout-summary" data-callout="summary"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✦</span><strong class="callout-title">사내 AI 서비스 구축 시리즈 목차</strong></div><div class="callout-body"><ul>
+  <main id="main" class="shell"><section class="post-detail active"><a class="back-link" href="/">← 블로그로 돌아가기</a><article><header><p class="article-kicker">🧭 · LLM · 학습전략 · Alignment · SFT · DPO · ORPO · PPO · GRPO · DAPO</p><h1 class="article-title">[LLM|데이터] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</h1><p class="article-summary">LLM 직접 학습을 결정한 뒤 데이터 수집 협조를 요청하기 위한 기반 지식으로, 영어권에서 흔히 Alignment(정렬)로 묶이는 연구 시기별 LLM 학습 전략의 진화와 단계별 엑셀 데이터 구조를 정리합니다.</p><div class="article-meta"><time datetime="2026-12-04">2026-12-04</time></div></header><div class="markdown-body"><aside class="callout-card callout-summary" data-callout="summary"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✦</span><strong class="callout-title">사내 AI 서비스 구축 시리즈 목차</strong></div><div class="callout-body"><ul>
 <li><strong>1부 · 기획과 제안:</strong> <a href="/post/research/llm-service-planning/">[LLM|기획] 사내 AI 서비스 TF 결성부터 제안서 통과까지</a> — 타깃·병목 정의, 수익·예산·기회비용 역산, 제안서 전략과 팀 구성</li>
-<li><strong>2부 · 학습과 데이터 (현재 글):</strong> <code>[LLM|학습전략] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</code> — CPT·SFT·DPO·ORPO·PPO·GRPO 흐름과 현업 요청용 엑셀 스키마</li>
+<li><strong>2부 · 학습과 데이터 (현재 글):</strong> <code>[LLM|데이터] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</code> — CPT·SFT·DPO·ORPO·PPO·GRPO 흐름과 현업 요청용 엑셀 스키마</li>
+<li><strong>3부 · 모델 설계:</strong> <a href="/post/research/llm-modeling-architecture/">[LLM|모델링] 트랜스포머 아키텍처의 진화와 실무 모델러의 구조 설계</a> — 트랜스포머 핵심 블록의 진화(GQA·MLA·RoPE·SwiGLU·MoE)와 모델러의 아키텍처 설계 기준</li>
+<li><strong>4부 · 서빙과 평가:</strong> <a href="/post/research/llm-service-implementation/">[LLM|서빙·평가] vLLM 서빙 최적화, Guided JSON, 그리고 골든 데이터셋 기반 Eval</a> — vLLM 서빙 최적화, Guided JSON, 관측성·폴백, 골든 데이터셋 기반 Eval</li>
+<li><strong>5부 · 신뢰성과 보안:</strong> <a href="/post/research/llm-hallucination-and-security/">[LLM|신뢰성·보안] 할루시네이션 방어와 엔터프라이즈 AI 보안 거버넌스</a> — 할루시네이션 방어(모델 내재·시스템), 프롬프트 인젝션·PII 마스킹·가드레일·에이전트 권한 통제</li>
+<li><strong>6부 · 에이전트와 시스템 통합:</strong> <a href="/post/research/llm-agent-and-integration/">[LLM|에이전트·통합] Production RAG, Tool Calling·MCP, 그리고 레거시 시스템 통합</a> — RAG, Tool Calling·MCP, 멀티에이전트, Computer Use·RPA·리버스 엔지니어링·마이그레이션</li>
+<li><strong>7부 · 지속 운영과 비용 최적화:</strong> <a href="/post/research/llm-operations-and-finops/">[LLM|지속운영·최적화] 데이터 플라이휠, 무중단 모델 교체, 그리고 AI FinOps</a> — 데이터 플라이휠, 무중단 모델 교체(Shadow/Canary), 프롬프트 캐싱·Batch·모델 증류(FinOps)</li>
 </ul>
 </div></aside>
 <p>어떤 서비스를 만들지 기획을 세우고, LLM을 직접 훈련시켜 사용하기로 결정했다면 <mark class="hl">가장 먼저 해야 할 일은 학습 전략을 세우고 데이터 수집을 위한 협조 요청을 보내는 것</mark>이다. 양질의 데이터 수집은 단숨에 끝나지 않기 때문에, 새로 AI 팀에 배정받았을 때 모델 튜닝보다 앞서 현재 우리가 어느 학습 단계를 진행해야 하는지 파악하고 그에 맞는 양식으로 데이터를 모아달라고 요청할 수 있어야 한다.</p>
@@ -287,8 +292,8 @@
 <h3>2-2. DPO와 ORPO의 동작 방식 및 구조적 차이</h3>
 <p>앞서 준비한 선호도 쌍(<code>prompt</code>, <code>chosen</code>, <code>rejected</code>)으로 모델을 학습시키는 대표적인 기법이 <strong>DPO</strong>와 <strong>ORPO</strong>다. 두 기법 모두 별도의 보상 모델(Reward Model)을 학습하지 않는 <strong>Offline 선호 학습</strong> 계열이지만, 학습을 풀어내는 방식이 다르다.</p>
 <ul>
-<li><strong>DPO (Direct Preference Optimization):</strong><sup><a href="#endnote-1" aria-label="미주 1">[1]</a></sup> SFT를 마친 모델을 복사해 <strong>기준 모델(Reference Model, <span class="math-inline">$\pi_{\text{ref}}$</span>)</strong>로 고정해 두고, 학습 중인 모델이 기준 모델 대비 <code>chosen</code> 확률은 높이고 <code>rejected</code> 확률은 낮추도록 직접 최적화한다.</li>
-<li><strong>ORPO (Odds Ratio Preference Optimization):</strong><sup><a href="#endnote-2" aria-label="미주 2">[2]</a></sup> SFT와 선호 정렬을 두 단계로 나누고 기준 모델까지 메모리에 올려야 하는 DPO의 부담을 줄이기 위해, <strong>SFT 손실과 선호도 페널티(Odds Ratio)를 하나로 합쳐 단일 모델로 한 번에 학습</strong>한다.</li>
+<li><strong>DPO (Direct Preference Optimization):</strong><sup id="endnote-ref-1"><a href="#endnote-1" aria-label="미주 1">[1]</a></sup> SFT를 마친 모델을 복사해 <strong>기준 모델(Reference Model, <span class="math-inline">$\pi_{\text{ref}}$</span>)</strong>로 고정해 두고, 학습 중인 모델이 기준 모델 대비 <code>chosen</code> 확률은 높이고 <code>rejected</code> 확률은 낮추도록 직접 최적화한다.</li>
+<li><strong>ORPO (Odds Ratio Preference Optimization):</strong><sup id="endnote-ref-2"><a href="#endnote-2" aria-label="미주 2">[2]</a></sup> SFT와 선호 정렬을 두 단계로 나누고 기준 모델까지 메모리에 올려야 하는 DPO의 부담을 줄이기 위해, <strong>SFT 손실과 선호도 페널티(Odds Ratio)를 하나로 합쳐 단일 모델로 한 번에 학습</strong>한다.</li>
 </ul>
 <p>결국 두 기법의 핵심 차이는 <strong>학습 단계 수(2단계 vs. 1단계)</strong>와 <strong>Reference Model(<span class="math-inline">$\pi_{\text{ref}}$</span>) 필요 여부</strong>로 요약된다.</p>
 <figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 330" width="860" height="330">
@@ -406,8 +411,8 @@
 <h3>3-2. PPO와 GRPO의 동작 방식 및 구조적 차이</h3>
 <p>앞서 준비한 질문과 검증 기준을 바탕으로 모델이 직접 생성한 응답을 교정하는 대표적인 Online RL 기법이 <strong>PPO</strong>와 <strong>GRPO</strong>다. 두 기법 모두 모델이 스스로 답변을 뽑고(Rollout) 보상을 받아 정책을 업데이트하지만, <strong>응답의 좋고 나쁨(Advantage)을 계산하는 구조</strong>가 다르다.</p>
 <ul>
-<li><strong>PPO (Proximal Policy Optimization):</strong><sup><a href="#endnote-3" aria-label="미주 3">[3]</a></sup> 초기 ChatGPT(InstructGPT)의 RLHF 표준 기법으로, Policy 모델과 별개로 비슷한 크기의 <strong>Critic(Value) 모델</strong>을 메모리에 함께 띄워 토큰별 기대 가치를 추정하고, 보상 모델(Reward Model)의 점수와 비교해 정책을 업데이트한다.</li>
-<li><strong>GRPO (Group Relative Policy Optimization):</strong><sup><a href="#endnote-4" aria-label="미주 4">[4]</a></sup> 메모리를 크게 차지하는 Critic 모델을 제거하고, 같은 질문에 대해 <strong>여러 개의 응답(<span class="math-inline">$G$</span>개)을 한꺼번에 생성한 뒤 그룹 내 상대 점수로 Advantage를 계산</strong>한다. 수학 정답이나 코드 테스트 같은 규칙 기반 Verifier와 결합하면 Reward Model까지 생략할 수 있어 최근 추론 모델 학습의 주류가 되었다.</li>
+<li><strong>PPO (Proximal Policy Optimization):</strong><sup id="endnote-ref-3"><a href="#endnote-3" aria-label="미주 3">[3]</a></sup> 초기 ChatGPT(InstructGPT)의 RLHF 표준 기법으로, Policy 모델과 별개로 비슷한 크기의 <strong>Critic(Value) 모델</strong>을 메모리에 함께 띄워 토큰별 기대 가치를 추정하고, 보상 모델(Reward Model)의 점수와 비교해 정책을 업데이트한다.</li>
+<li><strong>GRPO (Group Relative Policy Optimization):</strong><sup id="endnote-ref-4"><a href="#endnote-4" aria-label="미주 4">[4]</a></sup> 메모리를 크게 차지하는 Critic 모델을 제거하고, 같은 질문에 대해 <strong>여러 개의 응답(<span class="math-inline">$G$</span>개)을 한꺼번에 생성한 뒤 그룹 내 상대 점수로 Advantage를 계산</strong>한다. 수학 정답이나 코드 테스트 같은 규칙 기반 Verifier와 결합하면 Reward Model까지 생략할 수 있어 최근 추론 모델 학습의 주류가 되었다.</li>
 </ul>
 <p>결국 두 기법의 핵심 차이는 <strong>별도의 Critic 모델 필요 여부</strong>와 <strong>Advantage를 계산하는 방식(절대 가치 추정 vs. 그룹 상대 평가)</strong>으로 요약된다.</p>
 <figure class="svg-diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 390" width="860" height="390">
@@ -484,8 +489,8 @@
 <h2>4. PPO · GRPO 이후의 진화: 두 가지 해결 방향</h2>
 <p>GRPO가 DeepSeek-R1을 계기로 RLVR의 표준처럼 자리 잡은 뒤, 후속 연구는 크게 <strong>Online RL의 학습 안정성을 다듬는 방향</strong>과 <strong>Offline의 메모리·데이터 수집 비용을 극한으로 줄이는 방향</strong> 두 갈래로 압축되고 있다.</p>
 <ul>
-<li><strong>Online RL 고도화 (DAPO · Dr. GRPO · RLOO):</strong> 필요한 데이터 구조(<code>prompt</code> + Verifier)는 GRPO와 동일하다. 대신 학습 중 오답일수록 답변이 쓸데없이 길어지는 편향을 제거하거나(<strong>Dr. GRPO</strong><sup><a href="#endnote-5" aria-label="미주 5">[5]</a></sup>), 클리핑 분리·동적 샘플링으로 장문 추론의 탐색 다양성을 지키고(<strong>DAPO</strong><sup><a href="#endnote-6" aria-label="미주 6">[6]</a></sup>), 자기 자신을 제외한 그룹 평균을 베이스라인으로 삼아 수식을 단순화하는(<strong>RLOO</strong><sup><a href="#endnote-7" aria-label="미주 7">[7]</a></sup>) 등 알고리즘의 완성도를 높이는 흐름이다.</li>
-<li><strong>Offline 경량화 (SimPO · KTO):</strong> Reference Model을 제거해 VRAM을 절반으로 줄인 <strong>SimPO</strong><sup><a href="#endnote-8" aria-label="미주 8">[8]</a></sup>와 함께, 데이터 수집 관점에서 특히 주목할 기법이 <strong>KTO</strong><sup><a href="#endnote-9" aria-label="미주 9">[9]</a></sup>다.</li>
+<li><strong>Online RL 고도화 (DAPO · Dr. GRPO · RLOO):</strong> 필요한 데이터 구조(<code>prompt</code> + Verifier)는 GRPO와 동일하다. 대신 학습 중 오답일수록 답변이 쓸데없이 길어지는 편향을 제거하거나(<strong>Dr. GRPO</strong><sup id="endnote-ref-5"><a href="#endnote-5" aria-label="미주 5">[5]</a></sup>), 클리핑 분리·동적 샘플링으로 장문 추론의 탐색 다양성을 지키고(<strong>DAPO</strong><sup id="endnote-ref-6"><a href="#endnote-6" aria-label="미주 6">[6]</a></sup>), 자기 자신을 제외한 그룹 평균을 베이스라인으로 삼아 수식을 단순화하는(<strong>RLOO</strong><sup id="endnote-ref-7"><a href="#endnote-7" aria-label="미주 7">[7]</a></sup>) 등 알고리즘의 완성도를 높이는 흐름이다.</li>
+<li><strong>Offline 경량화 (SimPO · KTO):</strong> Reference Model을 제거해 VRAM을 절반으로 줄인 <strong>SimPO</strong><sup id="endnote-ref-8"><a href="#endnote-8" aria-label="미주 8">[8]</a></sup>와 함께, 데이터 수집 관점에서 특히 주목할 기법이 <strong>KTO</strong><sup id="endnote-ref-9"><a href="#endnote-9" aria-label="미주 9">[9]</a></sup>다.</li>
 </ul>
 <h3>데이터 수집 비용을 낮추는 대안: KTO의 단항 피드백 구조</h3>
 <p>DPO·ORPO는 같은 질문에 대해 좋은 답변(<code>chosen</code>)과 나쁜 답변(<code>rejected</code>)을 반드시 <strong>쌍(Pair)</strong>으로 맞춰야 한다. 반면 <strong>KTO(Kahneman-Tversky Optimization)</strong>는 짝을 억지로 만들지 않고, 실제 서비스에서 자연스럽게 쌓이는 <strong>좋아요(👍) / 싫어요(👎) 같은 단항(Binary) 피드백</strong>만으로 바로 정렬 학습을 수행할 수 있다.</p>
@@ -542,7 +547,7 @@
 <li><strong>데이터 관점의 이점:</strong> 현업에서 모범 답안을 바닥부터 작성하지 않고 <strong>실제 사용자 질문(<code>prompt</code>)만 모아도</strong> SFT용 학습 데이터셋을 대량으로 구축할 수 있다. DeepSeek-R1 역시 본체는 GRPO로 추론 능력을 끌어올렸지만, 배포된 소형 모델(Qwen·Llama 기반 Distill 모델)들은 R1이 생성한 추론 데이터를 SFT로 증류해 성능을 옮겨 담은 사례다.</li>
 </ul>
 <p><img src="https://i.kym-cdn.com/photos/images/original/002/998/418/1c0.png" alt="OpenAI와 DeepSeek의 지식 증류를 풍자한 고양이 낚시 밈" /></p>
-<p><em>지식 증류(Knowledge Distillation)를 풍자한 밈 — 원천 데이터를 직접 낚아 올린 교사 모델의 결과물(양동이)에서 손쉽게 지식을 건져 올리는 구조를 비유한다.</em><sup><a href="#endnote-10" aria-label="미주 10">[10]</a></sup></p>
+<p><em>지식 증류(Knowledge Distillation)를 풍자한 밈 — 원천 데이터를 직접 낚아 올린 교사 모델의 결과물(양동이)에서 손쉽게 지식을 건져 올리는 구조를 비유한다.</em><sup id="endnote-ref-10"><a href="#endnote-10" aria-label="미주 10">[10]</a></sup></p>
 <p>재미있는 점은 지식 증류를 둘러싼 빅테크의 상반된 행보다. OpenAI나 Anthropic처럼 자사 프런티어 모델의 출력으로 경쟁 모델을 학습시키는 <strong>무단 증류를 약관과 기술로 강하게 차단</strong>하는 진영이 있는 반면, 구글은 최근 <strong>Gemini 증류 서비스(Vertex AI / Gemini Enterprise Agent Platform)</strong>를 공식 기능으로 내놓으며 <strong>&quot;자사 클라우드 안에서 Pro 모델의 추론 패턴을 저렴한 Flash·오픈 모델로 합법적으로 증류해 쓰라&quot;</strong>는 전략을 택했다. 데이터를 둘러싼 공방이 이제는 규제와 공식 상품화가 공존하는 방향으로 역동적으로 전개되고 있다.</p>
 <hr />
 <h2>6. 학습 패러다임별 종합 비교</h2>
@@ -699,6 +704,39 @@
   <text x="855" y="396" font-size="10" text-anchor="middle" fill="currentColor">수학·코드·</text>
   <text x="855" y="412" font-size="10" text-anchor="middle" fill="currentColor">에이전트 Verifier</text>
 </svg></figure>
+<h3>학습 패러다임별 GPU 메모리 · 인프라 부담 비교</h3>
+<p>학습 전략을 고를 때는 데이터 수집 난이도만큼이나 <strong>우리 팀이 감당할 수 있는 GPU 인프라(VRAM·통신 대역폭)</strong>를 함께 따져야 한다. 서빙 인프라가 24시간 돌아가는 상시 고정비라면, 학습 인프라는 <strong>연산량(FLOPs)과 Optimizer State 메모리</strong>가 병목인 단기 집중 투자(Burst) 성격이 강하다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">학습 방식</th>
+<th style="text-align:left">VRAM을 먹는 주범</th>
+<th style="text-align:left">실무 인프라 부담 및 대안</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>CPT / Full SFT</strong></td>
+<td style="text-align:left">가중치 + <strong>Adam Optimizer State·Gradient·Activation</strong> (가중치의 4~6배)</td>
+<td style="text-align:left">멀티 노드 GPU와 고속 인터커넥트(NVLink·IB) 필요. FSDP/DeepSpeed ZeRO 및 Gradient Checkpointing 필수</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>LoRA / QLoRA</strong></td>
+<td style="text-align:left">동결된 원본 가중치 + 소규모 어댑터의 Optimizer State만 점유</td>
+<td style="text-align:left">Full FT 대비 VRAM 1/4 이하, All-Reduce 통신량 급감 → PCIe 기반 소규모 사내 서버에서도 학습 가능</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Offline 선호 학습 (DPO)</strong></td>
+<td style="text-align:left">Policy 모델 + <strong>Reference 모델(동결)</strong> 2벌 적재</td>
+<td style="text-align:left">Reference 모델 메모리 부담. 단일 GPU·저예산 환경에서는 Reference가 없는 <strong>ORPO·SimPO</strong> 또는 LoRA 기반 DPO 활용</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Online RL (PPO · GRPO)</strong></td>
+<td style="text-align:left">학습 중 <strong>실시간 추론(Rollout)</strong> + Policy 업데이트 동시 수행 (PPO는 Critic·RM 추가)</td>
+<td style="text-align:left">학습·추론 엔진(vLLM 등)을 함께 배치해야 해 인프라 복잡도 최상. Critic을 없앤 <strong>GRPO</strong>로 VRAM을 줄여도 대규모 롤아웃 GPU 필요</td>
+</tr>
+</tbody>
+</table>
 <aside class="callout-card callout-tip" data-callout="tip"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✧</span><strong class="callout-title">데이터 수집 요청 전 체크리스트</strong></div><div class="callout-body"><ul>
 <li><strong>지식 자체가 부족할 때:</strong> 사내 규정·매뉴얼 원문 수집 → <strong>CPT</strong></li>
 <li><strong>답변 형식·대화 품질을 맞출 때:</strong> 질문-모범답안 쌍 수집(또는 교사 모델 증류) → <strong>SFT</strong></li>
@@ -709,21 +747,26 @@
 <hr />
 <h2>참고 자료</h2>
 <ol>
-<li id="endnote-1"><strong>DPO:</strong> <a href="https://arxiv.org/abs/2305.18290">Rafailov et al. (2023), <em>Direct Preference Optimization</em> (arXiv:2305.18290)</a></li>
-<li id="endnote-2"><strong>ORPO:</strong> <a href="https://arxiv.org/abs/2403.07691">Hong et al. (2024), <em>ORPO: Monolithic Preference Optimization without Reference Model</em> (arXiv:2403.07691)</a></li>
-<li id="endnote-3"><strong>PPO / InstructGPT:</strong> <a href="https://arxiv.org/abs/1707.06347">Schulman et al. (2017), <em>Proximal Policy Optimization Algorithms</em> (arXiv:1707.06347)</a> 및 <a href="https://arxiv.org/abs/2203.02155">Ouyang et al. (2022), <em>InstructGPT</em> (arXiv:2203.02155)</a></li>
-<li id="endnote-4"><strong>GRPO:</strong> <a href="https://arxiv.org/abs/2402.03300">Shao et al. (2024), <em>DeepSeekMath</em> (arXiv:2402.03300)</a></li>
-<li id="endnote-5"><strong>Dr. GRPO:</strong> <a href="https://arxiv.org/abs/2503.20783">Liu et al. (2025), <em>Understanding R1-Zero-Like Training: A Critical Perspective</em> (arXiv:2503.20783)</a></li>
-<li id="endnote-6"><strong>DAPO:</strong> <a href="https://arxiv.org/abs/2503.14476">Yu et al. (2025), <em>DAPO: An Open-Source LLM Reinforcement Learning System at Scale</em> (arXiv:2503.14476)</a></li>
-<li id="endnote-7"><strong>RLOO:</strong> <a href="https://arxiv.org/abs/2402.14740">Ahmadian et al. (2024), <em>Back to Basics: Revisiting REINFORCE Style Optimization</em> (arXiv:2402.14740)</a></li>
-<li id="endnote-8"><strong>SimPO:</strong> <a href="https://arxiv.org/abs/2405.14734">Meng et al. (2024), <em>SimPO: Simple Preference Optimization with a Reference-Free Reward</em> (arXiv:2405.14734)</a></li>
-<li id="endnote-9"><strong>KTO:</strong> <a href="https://arxiv.org/abs/2402.01306">Ethayarajh et al. (2024), <em>KTO: Model Alignment as Prospect Theoretic Optimization</em> (arXiv:2402.01306)</a></li>
-<li id="endnote-10"><strong>지식 증류 밈 이미지 출처:</strong> <a href="https://knowyourmeme.com/photos/2998418-deepseek">Know Your Meme</a> · <a href="https://www.reddit.com/r/memes/comments/1idg3dp/what_really_happened/">r/memes</a> (원작 일러스트: Mewow Friends 喵謎日記)</li>
+<li id="endnote-1" class="inline-note-item"><strong>DPO:</strong> <a href="https://arxiv.org/abs/2305.18290">Rafailov et al. (2023), <em>Direct Preference Optimization</em> (arXiv:2305.18290)</a> <a href="#endnote-ref-1" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="endnote-2" class="inline-note-item"><strong>ORPO:</strong> <a href="https://arxiv.org/abs/2403.07691">Hong et al. (2024), <em>ORPO: Monolithic Preference Optimization without Reference Model</em> (arXiv:2403.07691)</a> <a href="#endnote-ref-2" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="endnote-3" class="inline-note-item"><strong>PPO / InstructGPT:</strong> <a href="https://arxiv.org/abs/1707.06347">Schulman et al. (2017), <em>Proximal Policy Optimization Algorithms</em> (arXiv:1707.06347)</a> 및 <a href="https://arxiv.org/abs/2203.02155">Ouyang et al. (2022), <em>InstructGPT</em> (arXiv:2203.02155)</a> <a href="#endnote-ref-3" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="endnote-4" class="inline-note-item"><strong>GRPO:</strong> <a href="https://arxiv.org/abs/2402.03300">Shao et al. (2024), <em>DeepSeekMath</em> (arXiv:2402.03300)</a> <a href="#endnote-ref-4" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="endnote-5" class="inline-note-item"><strong>Dr. GRPO:</strong> <a href="https://arxiv.org/abs/2503.20783">Liu et al. (2025), <em>Understanding R1-Zero-Like Training: A Critical Perspective</em> (arXiv:2503.20783)</a> <a href="#endnote-ref-5" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="endnote-6" class="inline-note-item"><strong>DAPO:</strong> <a href="https://arxiv.org/abs/2503.14476">Yu et al. (2025), <em>DAPO: An Open-Source LLM Reinforcement Learning System at Scale</em> (arXiv:2503.14476)</a> <a href="#endnote-ref-6" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="endnote-7" class="inline-note-item"><strong>RLOO:</strong> <a href="https://arxiv.org/abs/2402.14740">Ahmadian et al. (2024), <em>Back to Basics: Revisiting REINFORCE Style Optimization</em> (arXiv:2402.14740)</a> <a href="#endnote-ref-7" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="endnote-8" class="inline-note-item"><strong>SimPO:</strong> <a href="https://arxiv.org/abs/2405.14734">Meng et al. (2024), <em>SimPO: Simple Preference Optimization with a Reference-Free Reward</em> (arXiv:2405.14734)</a> <a href="#endnote-ref-8" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="endnote-9" class="inline-note-item"><strong>KTO:</strong> <a href="https://arxiv.org/abs/2402.01306">Ethayarajh et al. (2024), <em>KTO: Model Alignment as Prospect Theoretic Optimization</em> (arXiv:2402.01306)</a> <a href="#endnote-ref-9" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
+<li id="endnote-10" class="inline-note-item"><strong>지식 증류 밈 이미지 출처:</strong> <a href="https://knowyourmeme.com/photos/2998418-deepseek">Know Your Meme</a> · <a href="https://www.reddit.com/r/memes/comments/1idg3dp/what_really_happened/">r/memes</a> (원작 일러스트: Mewow Friends 喵謎日記) <a href="#endnote-ref-10" class="inline-note-back" aria-label="본문 위치로 돌아가기">↩</a></li>
 </ol>
 <hr />
-<aside class="callout-card callout-summary" data-callout="summary"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✦</span><strong class="callout-title">사내 AI 서비스 구축 시리즈 목차</strong></div><div class="callout-body"><ul>
+<aside class="callout-card callout-summary" data-callout="summary"><div class="callout-header"><span class="callout-icon" aria-hidden="true">✦</span><strong class="callout-title">사내 AI 서비스 구축 시리즈 목차 (완결)</strong></div><div class="callout-body"><ul>
 <li><strong>1부 · 기획과 제안 (이전 글):</strong> <a href="/post/research/llm-service-planning/">[LLM|기획] 사내 AI 서비스 TF 결성부터 제안서 통과까지</a></li>
-<li><strong>2부 · 학습과 데이터 (현재 글):</strong> <code>[LLM|학습전략] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</code></li>
+<li><strong>2부 · 학습과 데이터 (현재 글):</strong> <code>[LLM|데이터] 연구 시기별 LLM 학습 전략의 진화와 데이터 구조</code></li>
+<li><strong>3부 · 모델 설계 (다음 글):</strong> <a href="/post/research/llm-modeling-architecture/">[LLM|모델링] 트랜스포머 아키텍처의 진화와 실무 모델러의 구조 설계</a></li>
+<li><strong>4부 · 서빙과 평가:</strong> <a href="/post/research/llm-service-implementation/">[LLM|서빙·평가] vLLM 서빙 최적화, Guided JSON, 그리고 골든 데이터셋 기반 Eval</a></li>
+<li><strong>5부 · 신뢰성과 보안:</strong> <a href="/post/research/llm-hallucination-and-security/">[LLM|신뢰성·보안] 할루시네이션 방어와 엔터프라이즈 AI 보안 거버넌스</a></li>
+<li><strong>6부 · 에이전트와 시스템 통합:</strong> <a href="/post/research/llm-agent-and-integration/">[LLM|에이전트·통합] Production RAG, Tool Calling·MCP, 그리고 레거시 시스템 통합</a></li>
+<li><strong>7부 · 지속 운영과 비용 최적화:</strong> <a href="/post/research/llm-operations-and-finops/">[LLM|지속운영·최적화] 데이터 플라이휠, 무중단 모델 교체, 그리고 AI FinOps</a></li>
 </ul>
 </div></aside>
 </div></article></section></main>
